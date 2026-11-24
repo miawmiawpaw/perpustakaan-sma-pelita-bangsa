@@ -69,6 +69,7 @@ public abstract class BrutalDialog : Form
         int h = Isi.GetPreferredSize(Size.Empty).Height + S(56);
         var area = Screen.FromControl(this).WorkingArea;
         ClientSize = new Size(LebarIsi + S(56), Math.Min(h, area.Height - S(80)));
+        UiKit.Solidkan(this);
     }
 
     protected override void OnLoad(EventArgs e)

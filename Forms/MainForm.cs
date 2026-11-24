@@ -69,6 +69,48 @@ public sealed class MainForm : Form
             t.Tick += (_, _) => { t.Dispose(); ws.AutoScrollPosition = new Point(0, scroll); };
             t.Start();
         }
+        if (Environment.GetEnvironmentVariable("PERPUSTAKAAN_PROBE") is string probe && probe.Length > 0)
+        {
+            var t = new System.Windows.Forms.Timer { Interval = 1500 };
+            t.Tick += (_, _) => { t.Dispose(); ProbeRepaint(probe); Close(); };
+            t.Start();
+        }
+    }
+
+    /// <summary>Debug: hitung kontrol dan jumlah repaint saat scroll dan pindah halaman.</summary>
+    private void ProbeRepaint(string file)
+    {
+        static IEnumerable<Control> Semua(Control c) => c.Controls.Cast<Control>().SelectMany(x => new[] { x }.Concat(Semua(x)));
+        var lines = new List<string>();
+        int paints = 0;
+        void Hook(Control root) { foreach (var c in Semua(root).Append(root)) c.Paint += (_, _) => paints++; }
+
+        var all = Semua(this).ToList();
+        lines.Add($"kontrol total={all.Count} transparan={all.Count(c => c.BackColor == Color.Transparent)} " +
+                  $"label={all.Count(c => c is Label)} flowpanel={all.Count(c => c is FlowLayoutPanel)}");
+
+        Hook(this);
+        var ws = _workspace!;
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        for (int i = 1; i <= 10; i++)
+        {
+            ws.AutoScrollPosition = new Point(0, i * 60);
+            Refresh();
+        }
+        lines.Add($"scroll 10 langkah: repaint={paints} ({paints / 10} per langkah) waktu={sw.ElapsedMilliseconds} ms");
+
+        paints = 0;
+        sw.Restart();
+        Navigate(_key == "KATALOG" ? "BERANDA" : "KATALOG");
+        Hook(this);
+        Refresh();
+        long navMs = sw.ElapsedMilliseconds;
+        Application.DoEvents();
+        System.Threading.Thread.Sleep(400);
+        Application.DoEvents();
+        var all2 = Semua(this).ToList();
+        lines.Add($"pindah halaman: waktu bangun+gambar={navMs} ms, repaint setelah hook={paints}, kontrol baru={all2.Count}");
+        File.WriteAllLines(file, lines);
     }
 #endif
 
@@ -125,7 +167,7 @@ public sealed class MainForm : Form
         _sidebar.NavigateRequested += key => Navigate(key);
         _sidebar.LogoutRequested += Keluar;
 
-        _workspace = new Panel { AutoScroll = true, BackColor = Theme.Current.Page };
+        _workspace = new WorkspacePanel { AutoScroll = true, BackColor = Theme.Current.Page };
         _page = UiKit.Stack(gap: S(28));
         _page.Location = new Point(0, Theme.Metrics.Gap);
         _page.Padding = new Padding(0, 0, 0, Theme.Metrics.Gap);
@@ -166,6 +208,7 @@ public sealed class MainForm : Form
         footer.Margin = new Padding(0, S(36), 0, 0);
         _page.Controls.Add(footer);
         _page.ResumeLayout(true);
+        UiKit.Solidkan(this);
         _view.SetTargetWidth(w);
     }
 
@@ -208,17 +251,24 @@ public sealed class MainForm : Form
         _arg = arg;
         _sidebar?.SetActive(key == "DETAIL" ? "KATALOG" : key);
 
-        _page.SuspendLayout();
-        foreach (Control c in _page.Controls.Cast<Control>().ToList()) { _page.Controls.Remove(c); c.Dispose(); }
-        _view = BuatView(key);
-        _view.TargetWidth = LebarKonten;
-        _view.Tampilkan(_session, arg);
-        _page.Controls.Add(_view);
-        _page.ResumeLayout(true);
-        PasangLebar();
+        // Tahan gambar workspace selama halaman dibangun, lalu tampilkan sekaligus (tidak tersusun bagian demi bagian).
+        using (new TahanGambar(_workspace))
+        {
+            _page.SuspendLayout();
+            foreach (Control c in _page.Controls.Cast<Control>().ToList()) { _page.Controls.Remove(c); c.Dispose(); }
+            _view = BuatView(key);
+            _view.TargetWidth = LebarKonten;
+            _view.Tampilkan(_session, arg);
+            _page.Controls.Add(_view);
+            _page.ResumeLayout(true);
+            PasangLebar();
+        }
         _workspace.AutoScrollPosition = Point.Empty;
-        // Lepas fokus awal supaya placeholder pencarian tetap terlihat (setelah WinForms memilih kontrol pertama).
-        if (IsHandleCreated) BeginInvoke(() => ActiveControl = null); else ActiveControl = null;
+        // Lepas fokus awal supaya placeholder pencarian tetap terlihat. Kontrol yang mendapat fokus otomatis
+        // membuat panel menggulir ke arahnya, jadi posisi scroll dikembalikan ke atas setelahnya.
+        var ws = _workspace;
+        void KeAtas() { ActiveControl = null; ws.AutoScrollPosition = Point.Empty; }
+        if (IsHandleCreated) BeginInvoke(KeAtas); else KeAtas();
     }
 
     private void GantiMode()

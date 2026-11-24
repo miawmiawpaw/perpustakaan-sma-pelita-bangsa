@@ -71,6 +71,46 @@ public static class UiKit
         return c;
     }
 
+    /// <summary>
+    /// Mengganti latar transparan dengan warna latar sebenarnya (isi kartu terdekat, atau warna halaman).
+    /// Latar transparan di WinForms memaksa induknya menggambar ulang sekali per anak, dan itu yang
+    /// membuat layar kelap-kelip saat scroll dan pindah halaman. Semua kontrol di aplikasi ini berdiri di atas
+    /// warna polos, jadi sudut bulat dan bayangan tetap benar. Pengecualian: toast, yang melayang di atas konten.
+    /// </summary>
+    public static void Solidkan(Control root)
+    {
+        foreach (Control c in root.Controls) SolidkanSatu(c);
+    }
+
+    private static void SolidkanSatu(Control c)
+    {
+        if (c.Tag as string == "toast") return;
+        if (c.BackColor == Color.Transparent) c.BackColor = LatarEfektif(c.Parent);
+        foreach (Control anak in c.Controls) SolidkanSatu(anak);
+    }
+
+    /// <summary>Warna yang benar-benar tampil di belakang kontrol: isi kartu terdekat atau latar induk yang tidak transparan.</summary>
+    public static Color LatarEfektif(Control? p)
+    {
+        for (; p != null; p = p.Parent)
+        {
+            if (p is BrutalPanel bp) return bp.FillSaatIni;
+            if (p.BackColor.A == 255) return p.BackColor;
+        }
+        return Theme.Current.Page;
+    }
+
+    /// <summary>Dipakai saat kartu berganti warna (hover): latar anak yang ikut warna lama diganti warna baru.</summary>
+    public static void GantiLatar(Control kartu, Color lama, Color baru)
+    {
+        foreach (Control c in kartu.Controls)
+        {
+            if (c.BackColor == lama) c.BackColor = baru;
+            if (c is BrutalPanel) continue; // isi kartu bersarang punya warna sendiri
+            GantiLatar(c, lama, baru);
+        }
+    }
+
     public static string FormatTanggal(DateTime d) =>
         d.ToString("d MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("id-ID"));
 

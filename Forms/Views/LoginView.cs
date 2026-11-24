@@ -125,6 +125,7 @@ public sealed class LoginView : UserControl
         _form.Add(UiKit.Text(status, Theme.Fonts.Body(11), p.Muted, w), S(14));
         _card.Controls.Add(_form);
         PilihPeran(_role);
+        UiKit.Solidkan(this);
     }
 
     private void PilihPeran(string role)

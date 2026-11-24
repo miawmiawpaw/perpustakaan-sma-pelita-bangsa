@@ -212,6 +212,7 @@ public static class ToastCard
         close.Location = new Point(width - Theme.Metrics.Shadow - S(32), S(12));
 
         host.Controls.Add(card);
+        UiKit.Solidkan(card);
         card.Location = new Point(host.ClientSize.Width - width - S(24), S(24));
         card.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         card.BringToFront();

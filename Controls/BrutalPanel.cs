@@ -85,10 +85,15 @@ public class BrutalPanel : Panel
         if (!Hoverable || IsDisposed) return;
         bool now = ClientRectangle.Contains(PointToClient(Cursor.Position));
         if (now == _hover) return;
+        var lama = FillSaatIni;
         _hover = now;
         SuspendLayout();
         ApplyPadding();
         ResumeLayout(true);
+        if (FillSaatIni != lama) UiKit.GantiLatar(this, lama, FillSaatIni);
         Invalidate(true);
     }
+
+    /// <summary>Warna isi yang sedang tampil (memperhitungkan hover).</summary>
+    public Color FillSaatIni => _hover && HoverFill is Color hf ? hf : Fill;
 }

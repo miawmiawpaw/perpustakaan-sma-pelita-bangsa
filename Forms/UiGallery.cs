@@ -108,6 +108,7 @@ public sealed class UiGallery : Form
         var chart = new DasborBarChart { Size = new Size(520, 240) };
         chart.SetData(new[] { "Jun", "Jul", "Agu", "Sep", "Okt", "Nov" }, new[] { 4, 7, 5, 9, 6, 7 });
         flow.Controls.Add(chart);
+        UiKit.Solidkan(this);
         ResumeLayout(true);
     }
 }

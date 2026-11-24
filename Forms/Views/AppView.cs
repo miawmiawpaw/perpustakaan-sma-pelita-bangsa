@@ -58,12 +58,14 @@ public abstract class AppView : UserControl, IAppView
     public void Rebuild()
     {
         if (Ctx == null) return;
+        using var tahan = new TahanGambar(this);
         SuspendLayout();
         foreach (Control c in Controls.Cast<Control>().ToList()) { Controls.Remove(c); c.Dispose(); }
         var col = UiKit.Stack(gap: S(28));
         Bangun(col, TargetWidth);
         Controls.Add(col);
         _builtWidth = TargetWidth;
+        UiKit.Solidkan(this);
         ResumeLayout(true);
     }
 
