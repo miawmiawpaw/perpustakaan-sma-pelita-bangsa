@@ -12,6 +12,7 @@ public class Transaksi
     private string _tanggalPinjam = string.Empty;
     private string _tanggalKembali = "-";
     private string _statusPeminjaman = "Dipinjam";
+    private string _nisPeminjam = string.Empty;
 
     public string IdTransaksi
     {
@@ -55,8 +56,14 @@ public class Transaksi
         set => _statusPeminjaman = value?.Trim() ?? "Dipinjam";
     }
 
+    public string NisPeminjam
+    {
+        get => _nisPeminjam;
+        set => _nisPeminjam = value?.Trim() ?? string.Empty;
+    }
+
     public Transaksi(string idTransaksi, string kodeBuku, string judulBuku, string namaPeminjam,
-                     string tanggalPinjam, string tanggalKembali, string statusPeminjaman)
+                     string tanggalPinjam, string tanggalKembali, string statusPeminjaman, string nisPeminjam = "")
     {
         IdTransaksi = idTransaksi;
         KodeBuku = kodeBuku;
@@ -65,11 +72,12 @@ public class Transaksi
         TanggalPinjam = tanggalPinjam;
         TanggalKembali = tanggalKembali;
         StatusPeminjaman = statusPeminjaman;
+        NisPeminjam = nisPeminjam;
     }
 
     public string ToFileFormat()
     {
-        return $"{IdTransaksi}|{KodeBuku}|{JudulBuku}|{NamaPeminjam}|{TanggalPinjam}|{TanggalKembali}|{StatusPeminjaman}";
+        return $"{IdTransaksi}|{KodeBuku}|{JudulBuku}|{NamaPeminjam}|{TanggalPinjam}|{TanggalKembali}|{StatusPeminjaman}|{NisPeminjam}";
     }
 
     public static Transaksi? FromFileFormat(string line)
@@ -85,7 +93,8 @@ public class Transaksi
             parts[3].Trim(),
             parts[4].Trim(),
             parts[5].Trim(),
-            parts[6].Trim()
+            parts[6].Trim(),
+            parts.Length > 7 ? parts[7].Trim() : ""
         );
     }
 }

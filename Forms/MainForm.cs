@@ -406,8 +406,8 @@ public class MainForm : Form
             }
 
             _currentUser = auth.Role == "admin"
-                ? new Pustakawan(u, _service.DaftarBuku, _service.DaftarTransaksi)
-                : new Siswa(u, _service.DaftarBuku, _service.DaftarTransaksi);
+                ? new Pustakawan(u, u, _service.DaftarBuku, _service.DaftarTransaksi)
+                : new Siswa(u, u, "", "", _service.DaftarBuku, _service.DaftarTransaksi);
 
             SetupSetelahLogin();
             TampilkanAplikasi();
