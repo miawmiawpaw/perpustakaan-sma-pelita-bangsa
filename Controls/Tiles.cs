@@ -1,3 +1,4 @@
+using static PerpustakaanPelitaBangsa.Theme;
 using PerpustakaanPelitaBangsa.Helpers;
 using PerpustakaanPelitaBangsa.Models;
 using MenuItem = PerpustakaanPelitaBangsa.Models.MenuItem;
@@ -10,12 +11,12 @@ public class StatTile : BrutalPanel
     public StatTile(string angka, string label, Color fill)
     {
         Fill = fill;
-        Height = 100 + Shadow;
-        ContentPadding = new Padding(18, 14, 18, 14);
-        var stack = UiKit.Stack(gap: 6);
+        Height = S(100) + Shadow;
+        ContentPadding = new Padding(S(18), S(14), S(18), S(14));
+        var stack = UiKit.Stack(gap: S(6));
         stack.Add(UiKit.Text(angka, Theme.Fonts.Display(34), Theme.Current.OnAccent));
         stack.Add(UiKit.Text(label, Theme.Fonts.Body(13, bold: true), Theme.Current.OnAccent));
-        stack.Location = new Point(Padding.Left, Padding.Top - 2);
+        stack.Location = new Point(Padding.Left, Padding.Top - S(2));
         Controls.Add(stack);
     }
 
@@ -36,7 +37,7 @@ public class NavItem : Control
         BackColor = Color.Transparent;
         Item = item;
         Text = item.Label;
-        Height = 52 + Theme.Metrics.Shadow;
+        Height = S(52) + Theme.Metrics.Shadow;
         Cursor = Cursors.Hand;
         TabStop = true;
         AccessibleName = item.Label;
@@ -50,7 +51,7 @@ public class NavItem : Control
         var g = e.Graphics;
         BrutalDraw.Prepare(g);
         var p = Theme.Current;
-        var rect = new RectangleF(0, 0, Width - Theme.Metrics.Shadow - 1, Height - Theme.Metrics.Shadow - 1);
+        var rect = new RectangleF(0, 0, Width - Theme.Metrics.Shadow - S(1), Height - Theme.Metrics.Shadow - S(1));
         Color text = p.Ink;
         if (_active)
         {
@@ -62,10 +63,10 @@ public class NavItem : Control
             BrutalDraw.Card(g, rect, p.Tint, Theme.Metrics.RadiusNav, 0, border: false);
         }
         using var icon = Theme.Fonts.Icon(20);
-        TextRenderer.DrawText(g, Item.Glyph, icon, new Rectangle(14, 0, 26, (int)rect.Height), text,
+        TextRenderer.DrawText(g, Item.Glyph, icon, new Rectangle(S(14), 0, S(26), (int)rect.Height), text,
             TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
         using var f = Theme.Fonts.Body(14, bold: true);
-        BrutalDraw.Text(g, Item.Label, f, text, new RectangleF(50, 0, rect.Width - 56, rect.Height), v: StringAlignment.Center);
+        BrutalDraw.Text(g, Item.Label, f, text, new RectangleF(S(50), 0, rect.Width - S(56), rect.Height), v: StringAlignment.Center);
     }
 
     protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); _hover = true; Invalidate(); }
@@ -100,8 +101,8 @@ public class CoverBox : Control
     {
         var g = e.Graphics;
         BrutalDraw.Prepare(g);
-        var r = new RectangleF(1, 1, Width - 2, Height - 2);
-        using var path = BrutalDraw.Rounded(r, 4);
+        var r = new RectangleF(S(1), S(1), Width - S(2), Height - S(2));
+        using var path = BrutalDraw.Rounded(r, S(4));
         g.SetClip(path);
         g.DrawImage(_img, r);
         g.ResetClip();
@@ -122,15 +123,15 @@ public class InfoBanner : BrutalPanel
     public InfoBanner(string text, Color fill, string? glyph = "✦", string? title = null, bool flat = false)
     {
         Fill = fill;
-        Radius = flat ? 12 : Theme.Metrics.RadiusNav;
+        Radius = flat ? S(12) : Theme.Metrics.RadiusNav;
         if (flat) { Border = false; Shadow = 0; }
-        ContentPadding = flat ? new Padding(12, 8, 12, 8) : new Padding(18, 14, 18, 14);
+        ContentPadding = flat ? new Padding(S(12), S(8), S(12), S(8)) : new Padding(S(18), S(14), S(18), S(14));
         AutoSize = true;
         AutoSizeMode = AutoSizeMode.GrowAndShrink;
 
         var row = UiKit.Stack(FlowDirection.LeftToRight, 12);
         if (glyph != null) row.Add(UiKit.Text(glyph, Theme.Fonts.Body(flat ? 13 : 18, bold: true), Theme.Current.OnAccent));
-        var col = UiKit.Stack(gap: 4);
+        var col = UiKit.Stack(gap: S(4));
         if (title != null) col.Add(UiKit.Text(title, Theme.Fonts.Body(14, bold: true), Theme.Current.OnAccent));
         col.Add(UiKit.Text(text, Theme.Fonts.Body(flat ? 12 : 13, bold: flat), Theme.Current.OnAccent));
         row.Add(col);
@@ -146,9 +147,9 @@ public class InfoBanner : BrutalPanel
     {
         AutoSize = false;
         Width = width;
-        int inner = width - Padding.Horizontal - 40;
+        int inner = width - Padding.Horizontal - S(40);
         foreach (Control c in Body.Controls)
-            if (c is Label l) l.MaximumSize = new Size(Math.Max(80, inner), 0);
+            if (c is Label l) l.MaximumSize = new Size(Math.Max(S(80), inner), 0);
         Height = Body.GetPreferredSize(new Size(inner, 0)).Height + Padding.Vertical;
         return this;
     }
@@ -160,10 +161,10 @@ public class EmptyStateCard : BrutalPanel
     public EmptyStateCard(string judul, string helper, string? tombol = null, Action? aksi = null, string glyph = "")
     {
         Fill = Theme.Current.Lavender;
-        ContentPadding = new Padding(24);
-        Height = (tombol != null ? 260 : 200) + Shadow;
+        ContentPadding = new Padding(S(24));
+        Height = S(tombol != null ? 260 : 200) + Shadow;
 
-        var col = UiKit.Stack(gap: 12);
+        var col = UiKit.Stack(gap: S(12));
         var icon = UiKit.Text(glyph, Theme.Fonts.Icon(30), Theme.Current.OnAccent);
         icon.UseCompatibleTextRendering = false;
         col.Add(icon);
@@ -173,7 +174,7 @@ public class EmptyStateCard : BrutalPanel
         {
             var b = new BrutalButton { Text = tombol, Variant = BrutalVariant.White }.FitText();
             b.Click += (_, _) => aksi();
-            col.Add(b, 16);
+            col.Add(b, S(16));
         }
         foreach (Control c in col.Controls) c.Anchor = AnchorStyles.Top;
         Controls.Add(col);
@@ -192,9 +193,9 @@ public static class ToastCard
             old.Dispose();
         }
 
-        const int width = 380;
-        var card = new BrutalPanel { Fill = fill, Tag = "toast", Width = width, ContentPadding = new Padding(20, 16, 40, 16) };
-        var col = UiKit.Stack(gap: 8);
+        int width = S(380);
+        var card = new BrutalPanel { Fill = fill, Tag = "toast", Width = width, ContentPadding = new Padding(S(20), S(16), S(40), S(16)) };
+        var col = UiKit.Stack(gap: S(8));
         col.Add(UiKit.Text(judul, Theme.Fonts.Display(19), Theme.Current.OnAccent, width - 80));
         col.Add(UiKit.Text(detail, Theme.Fonts.Body(12), Theme.Current.OnAccent, width - 80));
         card.Controls.Add(col);
@@ -202,11 +203,11 @@ public static class ToastCard
         close.ForeColor = Theme.Current.OnAccent;
         close.AccessibleName = "Tutup notifikasi";
         card.Controls.Add(close);
-        card.Height = col.GetPreferredSize(new Size(width - 80, 0)).Height + card.Padding.Vertical;
-        close.Location = new Point(width - Theme.Metrics.Shadow - 32, 12);
+        card.Height = col.GetPreferredSize(new Size(width - S(80), 0)).Height + card.Padding.Vertical;
+        close.Location = new Point(width - Theme.Metrics.Shadow - S(32), S(12));
 
         host.Controls.Add(card);
-        card.Location = new Point(host.ClientSize.Width - width - 24, 24);
+        card.Location = new Point(host.ClientSize.Width - width - S(24), S(24));
         card.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         card.BringToFront();
 

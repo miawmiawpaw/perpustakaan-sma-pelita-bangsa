@@ -1,5 +1,6 @@
 namespace PerpustakaanPelitaBangsa.Tests;
 
+[Collection("ThemeStatic")]
 public class ThemeTests
 {
     [Fact]
@@ -42,6 +43,7 @@ public class ThemeTests
     [Fact]
     public void Font_FallbackTidakNull()
     {
+        Theme.Scale = 1f;
         using var f = Theme.Fonts.Display(22);
         Assert.Equal(22f, f.Size);
         Assert.Equal(GraphicsUnit.Pixel, f.Unit);

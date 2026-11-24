@@ -1,3 +1,4 @@
+using static PerpustakaanPelitaBangsa.Theme;
 namespace PerpustakaanPelitaBangsa.Controls;
 
 public enum BrutalVariant { Blue, Yellow, Mint, White, Ink, Pink, Lavender }
@@ -18,7 +19,7 @@ public class BrutalButton : Control, IButtonControl
         BackColor = Color.Transparent;
         Cursor = Cursors.Hand;
         Font = Theme.Fonts.Body(14, bold: true);
-        Height = 48 + Theme.Metrics.Shadow;
+        Height = S(48) + Theme.Metrics.Shadow;
         TabStop = true;
     }
 
@@ -26,7 +27,7 @@ public class BrutalButton : Control, IButtonControl
     /// <summary>Simbol di kanan teks, mis. "↗" atau "✓".</summary>
     public string? Glyph { get; set; }
     public int Radius { get; set; } = Theme.Metrics.RadiusNav;
-    public int ButtonHeight { get; set; } = 48;
+    public int ButtonHeight { get; set; } = S(48);
     public DialogResult DialogResult { get; set; }
     /// <summary>Tanpa bayangan (tombol kecil di dalam input).</summary>
     public bool Flat { get; set; }
@@ -39,7 +40,7 @@ public class BrutalButton : Control, IButtonControl
     public override Size GetPreferredSize(Size proposedSize)
     {
         var s = BrutalDraw.Measure(Label, Font);
-        return new Size((int)Math.Ceiling(s.Width) + 36 + 4 + Theme.Metrics.Shadow, ButtonHeight + Theme.Metrics.Shadow);
+        return new Size((int)Math.Ceiling(s.Width) + S(40) + Theme.Metrics.Shadow, ButtonHeight + Theme.Metrics.Shadow);
     }
 
     /// <summary>Atur lebar mengikuti teks.</summary>
@@ -71,7 +72,7 @@ public class BrutalButton : Control, IButtonControl
         int s = Theme.Metrics.Shadow;
         int off = _pressed ? Theme.Metrics.PressOffset : 0;
         int shadow = Flat ? 0 : _pressed ? Theme.Metrics.ShadowPressed : s;
-        if (Flat) off = _pressed ? 1 : 0;
+        if (Flat) off = _pressed ? S(1) : 0;
         var (fill, text) = Colors();
         if (!Enabled)
         {
@@ -79,14 +80,14 @@ public class BrutalButton : Control, IButtonControl
             text = Color.FromArgb(150, text);
             shadow = 0;
         }
-        var rect = new RectangleF(off, off, Width - s - 1, Height - s - 1);
+        var rect = new RectangleF(off, off, Width - s - S(1), Height - s - S(1));
         BrutalDraw.Card(g, rect, fill, Radius, shadow);
         BrutalDraw.Text(g, Label, Font, text, rect, StringAlignment.Center, StringAlignment.Center);
         if (Focused && ShowFocusCues)
         {
-            var fr = RectangleF.Inflate(rect, -5, -5);
+            var fr = RectangleF.Inflate(rect, -S(5), -S(5));
             using var pen = new Pen(text, 1) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dot };
-            using var path = BrutalDraw.Rounded(fr, Math.Max(2, Radius - 5));
+            using var path = BrutalDraw.Rounded(fr, Math.Max(S(2), Radius - S(5)));
             g.DrawPath(pen, path);
         }
     }

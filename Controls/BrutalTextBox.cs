@@ -1,3 +1,4 @@
+using static PerpustakaanPelitaBangsa.Theme;
 namespace PerpustakaanPelitaBangsa.Controls;
 
 /// <summary>
@@ -17,7 +18,7 @@ public class BrutalTextBox : BrutalPanel
         Radius = Theme.Metrics.RadiusNav;
         Fill = Theme.Current.Surface;
         Height = height + Shadow;
-        ContentPadding = new Padding(16, 0, 10, 0);
+        ContentPadding = new Padding(S(16), 0, S(10), 0);
 
         _box = new TextBox
         {
@@ -48,8 +49,8 @@ public class BrutalTextBox : BrutalPanel
             {
                 Text = actionText,
                 Variant = BrutalVariant.Yellow,
-                ButtonHeight = 32,
-                Radius = 16,
+                ButtonHeight = S(32),
+                Radius = S(16),
                 Font = Theme.Fonts.Body(12, bold: true),
             };
             _action.Flat = true;
@@ -72,13 +73,13 @@ public class BrutalTextBox : BrutalPanel
         if (_icon != null)
         {
             _icon.Location = new Point(left, (int)(r.Y + (r.Height - _icon.Height) / 2));
-            left = _icon.Right + 10;
+            left = _icon.Right + S(10);
         }
-        int right = (int)r.Right - 10;
+        int right = (int)r.Right - S(10);
         if (_action != null)
         {
-            _action.Location = new Point(right - _action.Width, (int)(r.Y + (r.Height - _action.Height) / 2) + 1);
-            right = _action.Left - 10;
+            _action.Location = new Point(right - _action.Width, (int)(r.Y + (r.Height - _action.Height) / 2) + S(1));
+            right = _action.Left - S(10);
         }
         _box.SetBounds(left, (int)(r.Y + (r.Height - _box.Height) / 2), Math.Max(20, right - left), _box.Height);
     }

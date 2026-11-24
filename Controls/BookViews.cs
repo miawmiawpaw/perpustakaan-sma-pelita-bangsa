@@ -1,3 +1,4 @@
+using static PerpustakaanPelitaBangsa.Theme;
 using PerpustakaanPelitaBangsa.Models;
 using PerpustakaanPelitaBangsa.Services;
 
@@ -14,29 +15,29 @@ public class BookCard : BrutalPanel
     {
         Hoverable = true;
         Width = width;
-        ContentPadding = new Padding(12);
+        ContentPadding = new Padding(S(12));
         var p = Theme.Current;
         int inner = width - Padding.Horizontal;
 
-        var coverBox = new BrutalPanel { Fill = p.SurfaceWarm, Radius = 14, Shadow = 0, Width = inner, Height = 156, ContentPadding = new Padding(0) };
-        var cover = new CoverBox(buku, new Size(98, 136));
-        cover.Location = new Point((inner - cover.Width) / 2, 10);
+        var coverBox = new BrutalPanel { Fill = p.SurfaceWarm, Radius = S(14), Shadow = 0, Width = inner, Height = S(156), ContentPadding = new Padding(0) };
+        var cover = new CoverBox(buku, new Size(S(98), S(136)));
+        cover.Location = new Point((inner - cover.Width) / 2, S(10));
         coverBox.Controls.Add(cover);
 
-        var col = UiKit.Stack(gap: 6);
+        var col = UiKit.Stack(gap: S(6));
         col.Location = new Point(Padding.Left, Padding.Top);
         col.Add(coverBox);
-        col.Add(new StatusSticker(StatusSticker.DariBuku(buku)), 12);
+        col.Add(new StatusSticker(StatusSticker.DariBuku(buku)), S(12));
         col.Add(UiKit.Line(buku.Judul, Theme.Fonts.Display(19), p.Ink, inner));
-        col.Add(UiKit.Line(buku.Penulis, Theme.Fonts.Body(12), p.Muted, inner), 2);
-        col.Add(UiKit.Line($"Rak {buku.LokasiRak}", Theme.Fonts.Body(11, bold: true), p.Ink, inner), 4);
-        col.Add(UiKit.Line($"{(buku.Tersedia ? 1 : 0)} dari 1 eksemplar tersedia", Theme.Fonts.Body(10), p.Muted, inner), 2);
+        col.Add(UiKit.Line(buku.Penulis, Theme.Fonts.Body(12), p.Muted, inner), S(2));
+        col.Add(UiKit.Line($"Rak {buku.LokasiRak}", Theme.Fonts.Body(11, bold: true), p.Ink, inner), S(4));
+        col.Add(UiKit.Line($"{(buku.Tersedia ? 1 : 0)} dari 1 eksemplar tersedia", Theme.Fonts.Body(10), p.Muted, inner), S(2));
         if (showButton)
         {
-            var b = new BrutalButton { Text = "Lihat buku", Glyph = "↗", Variant = BrutalVariant.Yellow, Width = inner, ButtonHeight = 44 };
-            b.Height = 44 + Theme.Metrics.Shadow;
+            var b = new BrutalButton { Text = "Lihat buku", Glyph = "↗", Variant = BrutalVariant.Yellow, Width = inner, ButtonHeight = S(44) };
+            b.Height = S(44) + Theme.Metrics.Shadow;
             b.Click += (_, _) => LihatBuku?.Invoke(buku);
-            col.Add(b, 12);
+            col.Add(b, S(12));
         }
         Controls.Add(col);
         Height = col.GetPreferredSize(Size.Empty).Height + Padding.Vertical;
@@ -54,18 +55,18 @@ public class BookRow : BrutalPanel
         Control? footer = null, Action? onLink = null, Size? coverSize = null)
     {
         Width = width;
-        ContentPadding = new Padding(16);
+        ContentPadding = new Padding(S(16));
         var p = Theme.Current;
-        var cs = coverSize ?? new Size(76, 108);
+        var cs = coverSize ?? new Size(S(76), S(108));
         var cover = new CoverBox(buku, cs) { Location = new Point(Padding.Left, Padding.Top) };
         Controls.Add(cover);
 
-        int textX = cover.Right + 16;
+        int textX = cover.Right + S(16);
         int textW = width - textX - Padding.Right;
-        var col = UiKit.Stack(gap: 4);
-        col.Location = new Point(textX, Padding.Top - 4);
+        var col = UiKit.Stack(gap: S(4));
+        col.Location = new Point(textX, Padding.Top - S(4));
         if (sticker is StatusKind k) col.Add(new StatusSticker(k));
-        col.Add(UiKit.Line(buku.Judul, Theme.Fonts.Display(19), p.Ink, textW), 6);
+        col.Add(UiKit.Line(buku.Judul, Theme.Fonts.Display(19), p.Ink, textW), S(6));
         foreach (var (text, style) in lines)
         {
             Label l = style switch
@@ -76,14 +77,14 @@ public class BookRow : BrutalPanel
                 LineStyle.Link => UiKit.Link(text, onLink ?? (() => { })),
                 _ => UiKit.Line(text, Theme.Fonts.Body(12), p.Muted, textW),
             };
-            col.Add(l, style == LineStyle.Bold ? 6 : 4);
+            col.Add(l, S(style == LineStyle.Bold ? 6 : 4));
         }
         Controls.Add(col);
 
         int bottom = Math.Max(cover.Bottom, col.Top + col.GetPreferredSize(Size.Empty).Height);
         if (footer != null)
         {
-            footer.Location = new Point(Padding.Left, bottom + 14);
+            footer.Location = new Point(Padding.Left, bottom + S(14));
             footer.Width = width - Padding.Horizontal;
             Controls.Add(footer);
             bottom = footer.Bottom;
@@ -99,13 +100,14 @@ public class BrutalTable : BrutalPanel
 {
     private (string Header, float Weight)[] _cols = Array.Empty<(string, float)>();
     private readonly List<Control[]> _rows = new();
-    private const int HeaderH = 40, RowH = 60;
+    private static int HeaderH => S(40);
+    private static int RowH => S(60);
 
     public string? Footer { get; set; }
 
     public BrutalTable()
     {
-        ContentPadding = new Padding(16);
+        ContentPadding = new Padding(S(16));
     }
 
     public void SetColumns(params (string Header, float Weight)[] kolom)
@@ -124,7 +126,7 @@ public class BrutalTable : BrutalPanel
     /// <summary>Sel teks dua baris (judul tebal + subjudul kecil).</summary>
     public static Control Cell(string judul, string? sub = null, bool bold = true)
     {
-        var col = UiKit.Stack(gap: 2);
+        var col = UiKit.Stack(gap: S(2));
         col.Add(UiKit.Text(judul, Theme.Fonts.Body(13, bold), Theme.Current.Ink));
         if (!string.IsNullOrEmpty(sub)) col.Add(UiKit.Text(sub, Theme.Fonts.Body(11), Theme.Current.Muted));
         return col;
@@ -142,14 +144,14 @@ public class BrutalTable : BrutalPanel
         if (Footer != null)
             Controls.Add(UiKit.Text(Footer, Theme.Fonts.Body(11), Theme.Current.Muted));
         int rows = Math.Max(1, _rows.Count);
-        Height = Padding.Top + HeaderH + rows * RowH + (Footer != null ? 34 : 4) + Padding.Bottom;
+        Height = Padding.Top + HeaderH + rows * RowH + S(Footer != null ? 34 : 4) + Padding.Bottom;
         ResumeLayout(true);
     }
 
     private int[] Kolom()
     {
         float total = _cols.Sum(c => c.Weight);
-        int w = (int)CardRect.Width - Padding.Left - (Padding.Right - (Hoverable ? Theme.Metrics.ShadowHover : Shadow)) - 24;
+        int w = (int)CardRect.Width - Padding.Left - (Padding.Right - (Hoverable ? Theme.Metrics.ShadowHover : Shadow)) - S(24);
         return _cols.Select(c => (int)(w * c.Weight / Math.Max(1, total))).ToArray();
     }
 
@@ -158,7 +160,7 @@ public class BrutalTable : BrutalPanel
         base.OnLayout(e);
         if (_cols.Length == 0) return;
         var widths = Kolom();
-        int x0 = Padding.Left + 12, y = Padding.Top;
+        int x0 = Padding.Left + S(12), y = Padding.Top;
         int i = 0, x = x0;
         for (int c = 0; c < _cols.Length; c++, i++)
         {
@@ -173,14 +175,14 @@ public class BrutalTable : BrutalPanel
             for (int c = 0; c < row.Length && c < widths.Length; c++)
             {
                 var cell = row[c];
-                if (cell is Label lb) { lb.AutoSize = false; lb.Width = widths[c] - 8; lb.Height = (int)lb.Font.GetHeight() + 4; }
+                if (cell is Label lb) { lb.AutoSize = false; lb.Width = widths[c] - S(8); lb.Height = (int)lb.Font.GetHeight() + S(4); }
                 cell.Location = new Point(x, y + (RowH - cell.Height) / 2);
                 x += widths[c];
             }
             y += RowH;
         }
-        if (_rows.Count == 0) Controls[i].Location = new Point(x0, y + 18);
-        if (Footer != null) Controls[Controls.Count - 1].Location = new Point(Padding.Left, y + (_rows.Count == 0 ? RowH : 0) + 12);
+        if (_rows.Count == 0) Controls[i].Location = new Point(x0, y + S(18));
+        if (Footer != null) Controls[Controls.Count - 1].Location = new Point(Padding.Left, y + (_rows.Count == 0 ? RowH : 0) + S(12));
     }
 
     protected override void OnPaint(PaintEventArgs e)
@@ -189,8 +191,8 @@ public class BrutalTable : BrutalPanel
         if (_cols.Length == 0) return;
         var g = e.Graphics;
         var p = Theme.Current;
-        float left = Padding.Left, right = CardRect.Right - 16;
-        BrutalDraw.Card(g, new RectangleF(left, Padding.Top, right - left, HeaderH - 4), p.Lavender, 12, 0, border: false);
+        float left = Padding.Left, right = CardRect.Right - S(16);
+        BrutalDraw.Card(g, new RectangleF(left, Padding.Top, right - left, HeaderH - S(4)), p.Lavender, 12, 0, border: false);
         using var pen = new Pen(p.Divider, 1);
         float y = Padding.Top + HeaderH;
         for (int r = 0; r < _rows.Count; r++)

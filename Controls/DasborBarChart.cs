@@ -1,3 +1,4 @@
+using static PerpustakaanPelitaBangsa.Theme;
 namespace PerpustakaanPelitaBangsa.Controls;
 
 /// <summary>
@@ -36,23 +37,23 @@ public class DasborBarChart : Control
             return;
         }
 
-        float bottom = Height - 28, top = 24;
+        float bottom = Height - S(28), top = S(24);
         int max = Math.Max(1, _values.Max());
-        float slot = (Width - 16f) / n;
-        float barW = Math.Min(48, slot * 0.55f);
+        float slot = (Width - S(16f)) / n;
+        float barW = Math.Min(S(48f), slot * 0.55f);
         using var fVal = Theme.Fonts.Body(12, bold: true);
         using var fLbl = Theme.Fonts.Body(11);
-        using (var pen = new Pen(p.Divider, 1)) g.DrawLine(pen, 8, bottom, Width - 8, bottom);
+        using (var pen = new Pen(p.Divider, 1)) g.DrawLine(pen, S(8), bottom, Width - S(8), bottom);
 
         for (int i = 0; i < n; i++)
         {
-            float x = 8 + i * slot + (slot - barW) / 2;
-            float h = Math.Max(4, (bottom - top) * _values[i] / max);
-            var bar = new RectangleF(x, bottom - h, barW, h - 1);
+            float x = S(8f) + i * slot + (slot - barW) / 2;
+            float h = Math.Max(S(4f), (bottom - top) * _values[i] / max);
+            var bar = new RectangleF(x, bottom - h, barW, h - S(1));
             var fill = i == n - 1 ? p.Blue : i % 2 == 0 ? p.Mint : p.Lavender;
-            BrutalDraw.Card(g, bar, fill, 6, 3);
-            BrutalDraw.Text(g, _values[i].ToString(), fVal, p.Ink, new RectangleF(x - 10, bar.Y - 20, barW + 20, 18), StringAlignment.Center);
-            BrutalDraw.Text(g, _labels[i], fLbl, p.Muted, new RectangleF(x - 16, bottom + 6, barW + 32, 18), StringAlignment.Center);
+            BrutalDraw.Card(g, bar, fill, S(6), S(3));
+            BrutalDraw.Text(g, _values[i].ToString(), fVal, p.Ink, new RectangleF(x - S(10), bar.Y - S(20), barW + S(20), S(18)), StringAlignment.Center);
+            BrutalDraw.Text(g, _labels[i], fLbl, p.Muted, new RectangleF(x - S(16), bottom + S(6), barW + S(32), S(18)), StringAlignment.Center);
         }
     }
 }

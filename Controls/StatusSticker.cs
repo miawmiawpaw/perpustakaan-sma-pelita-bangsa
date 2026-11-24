@@ -1,3 +1,4 @@
+using static PerpustakaanPelitaBangsa.Theme;
 using System.Drawing.Drawing2D;
 using PerpustakaanPelitaBangsa.Models;
 using PerpustakaanPelitaBangsa.Services;
@@ -66,8 +67,8 @@ public class StatusSticker : Control
     private Size Ukuran()
     {
         var s = BrutalDraw.Measure(Teks, Font);
-        int dot = Gaya(_kind).dot is null ? 0 : 14;
-        return new Size((int)Math.Ceiling(s.Width) + 20 + dot + 8, (int)Math.Ceiling(Font.GetHeight()) + 12 + 8);
+        int dot = Gaya(_kind).dot is null ? 0 : S(14);
+        return new Size((int)Math.Ceiling(s.Width) + S(28) + dot, (int)Math.Ceiling(Font.GetHeight()) + S(20));
     }
 
     protected override void OnPaint(PaintEventArgs e)
@@ -75,7 +76,7 @@ public class StatusSticker : Control
         var g = e.Graphics;
         BrutalDraw.Prepare(g);
         var (fill, dot, _) = Gaya(_kind);
-        var pill = new RectangleF(3, 4, Width - 8, Height - 9);
+        var pill = new RectangleF(S(3), S(4), Width - S(8), Height - S(9));
         if (Miring)
         {
             g.TranslateTransform(Width / 2f, Height / 2f);
@@ -83,16 +84,16 @@ public class StatusSticker : Control
             g.TranslateTransform(-Width / 2f, -Height / 2f);
         }
         BrutalDraw.Card(g, pill, fill, pill.Height / 2, 0);
-        float x = pill.X + 10;
+        float x = pill.X + S(10);
         if (dot is Color dc)
         {
-            float d = 9;
+            float d = S(9);
             var dr = new RectangleF(x, pill.Y + (pill.Height - d) / 2, d, d);
             using var b = new SolidBrush(dc);
             g.FillEllipse(b, dr);
-            using var pen = new Pen(Theme.Current.Border, 1.2f);
+            using var pen = new Pen(Theme.Current.Border, S(1.2f));
             g.DrawEllipse(pen, dr);
-            x += 14;
+            x += S(14);
         }
         BrutalDraw.Text(g, Teks, Font, Theme.Current.OnAccent, new RectangleF(x, pill.Y, pill.Right - x, pill.Height),
             StringAlignment.Near, StringAlignment.Center);
