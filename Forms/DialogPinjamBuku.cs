@@ -195,7 +195,8 @@ public class DialogPinjamBuku : Form
         }
 
         var b = _bukuTersedia[_cmbBuku.SelectedIndex];
-        var res = _service.PinjamBuku(b.KodeBuku, peminjam);
+        var siswa = _service.CariSiswa(peminjam).FirstOrDefault() ?? new ProfilPengguna(peminjam, "siswa", peminjam, "", "");
+        var res = _service.PinjamBuku(b.KodeBuku, siswa);
         if (!res.Sukses)
         {
             MessageBox.Show(res.Pesan, "Gagal Meminjam", MessageBoxButtons.OK, MessageBoxIcon.Warning);

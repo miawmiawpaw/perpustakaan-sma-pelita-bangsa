@@ -1733,7 +1733,7 @@ public class MainForm : Form
 
         foreach (var s in siswaData)
         {
-            int aktif = _service.HitungPinjamanAktifSiswa(s[1]);
+            int aktif = _service.HitungPinjamanAktifSiswa(new ProfilPengguna("", "siswa", s[1], "", ""));
             int sisa = Math.Max(0, PerpustakaanService.KuotaPinjamMaksimal - aktif);
             grid.Rows.Add(s[0], s[1], s[2], $"{aktif} buku", $"{sisa} buku", "Aktif");
         }

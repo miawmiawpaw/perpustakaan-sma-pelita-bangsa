@@ -107,7 +107,8 @@ static class Program
         }
 
         // 5. Max Kuota Pinjam (Maksimal 3)
-        int aktif = svc.HitungPinjamanAktifSiswa("Alya Putri");
+        var alya = svc.DaftarSiswa.FirstOrDefault(s => s.Nis == "11240") ?? new ProfilPengguna("siswa", "siswa", "Alya Putri", "11240", "XI IPA 2");
+        int aktif = svc.HitungPinjamanAktifSiswa(alya);
         Console.WriteLine($"  ✓ Hitung pinjaman aktif OK (Alya Putri: {aktif} buku)");
 
         Console.WriteLine("[TEST SUKSES] Semua verifikasi logika bisnis lolos 100%.");

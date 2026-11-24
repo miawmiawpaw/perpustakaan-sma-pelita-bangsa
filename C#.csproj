@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <Compile Remove="Tests/**" />
+    <InternalsVisibleTo Include="PerpustakaanPelitaBangsa.Tests" />
     <None Remove="Tests/**" />
     <EmbeddedResource Remove="Tests/**" />
     <None Update="buku.txt">

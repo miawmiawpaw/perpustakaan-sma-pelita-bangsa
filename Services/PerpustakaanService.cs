@@ -18,15 +18,32 @@ public class PerpustakaanService
     public List<Transaksi> DaftarTransaksi { get; private set; } = new();
     public bool DatabaseAktif { get; private set; }
     public string StatusKoneksiDatabase { get; private set; } = string.Empty;
+    public List<ProfilPengguna> DaftarSiswa { get; private set; } = new();
+    public bool DataSiswaTersedia => DaftarSiswa.Count > 0;
+
+    /// <summary>Jam aplikasi; bisa diganti di test supaya hasil tidak bergantung tanggal hari ini.</summary>
+    internal Func<DateTime> HariIni { get; set; } = () => DateTime.Today;
 
     private readonly string _fileBukuPath;
     private readonly string _fileTransaksiPath;
+    private readonly bool _persist = true;
     public PerpustakaanService()
     {
         _fileBukuPath = ResolveFilePath(FileBukuName);
         _fileTransaksiPath = ResolveFilePath(FileTransaksiName);
         InisialisasiDataAwalJikaPerlu();
         MuatData();
+    }
+
+    /// <summary>Konstruktor in-memory untuk test: tanpa database dan tanpa file.</summary>
+    internal PerpustakaanService(List<Buku> buku, List<Transaksi> transaksi, List<ProfilPengguna> siswa)
+    {
+        _fileBukuPath = _fileTransaksiPath = string.Empty;
+        _persist = false;
+        DaftarBuku = buku;
+        DaftarTransaksi = transaksi;
+        DaftarSiswa = siswa;
+        StatusKoneksiDatabase = "In-memory";
     }
 
     private static string ResolveFilePath(string fileName)
@@ -76,6 +93,7 @@ public class PerpustakaanService
             {
                 DaftarBuku = DatabaseHelper.AmbilSemuaBuku();
                 DaftarTransaksi = DatabaseHelper.AmbilSemuaTransaksi();
+                DaftarSiswa = DatabaseHelper.AmbilSemuaSiswa();
                 // Sinkronkan ke flat file txt sebagai backup
                 SimpanSemuaKeFile();
                 return;
@@ -112,6 +130,7 @@ public class PerpustakaanService
 
     public void SimpanSemua()
     {
+        if (!_persist) return;
         SimpanSemuaKeFile();
         if (DatabaseAktif)
         {
@@ -188,39 +207,44 @@ public class PerpustakaanService
         return (true, $"Buku '{buku.Judul}' berhasil dihapus.");
     }
 
-    public (bool Sukses, string Pesan) PinjamBuku(string kodeBuku, string namaPeminjam)
+    private static bool MilikSiswa(Transaksi t, ProfilPengguna s) =>
+        !string.IsNullOrEmpty(t.NisPeminjam)
+            ? t.NisPeminjam.Equals(s.Nis, StringComparison.OrdinalIgnoreCase)
+            : t.NamaPeminjam.Equals(s.NamaLengkap, StringComparison.OrdinalIgnoreCase);
+
+    private static bool Cocok(string? teks, string kata) =>
+        !string.IsNullOrEmpty(teks) && teks.Contains(kata, StringComparison.OrdinalIgnoreCase);
+
+    public (bool Sukses, string Pesan, Transaksi? Trx) PinjamBuku(string kodeBuku, ProfilPengguna siswa)
     {
-        if (string.IsNullOrWhiteSpace(namaPeminjam))
-            return (false, "Nama peminjam wajib diisi.");
+        if (siswa == null || string.IsNullOrWhiteSpace(siswa.Nis))
+            return (false, "Pilih siswa terdaftar dulu.", null);
 
         var buku = DaftarBuku.FirstOrDefault(b => b.KodeBuku.Equals(kodeBuku, StringComparison.OrdinalIgnoreCase));
-        if (buku == null) return (false, "Buku tidak ditemukan.");
-        if (!buku.Tersedia) return (false, $"Buku '{buku.Judul}' sedang dipinjam siswa lain.");
+        if (buku == null) return (false, "Buku tidak ditemukan.", null);
+        if (!buku.Tersedia) return (false, $"Buku '{buku.Judul}' sedang dipinjam siswa lain.", null);
 
         // Validasi kuota pinjam siswa (maks 3 buku aktif)
-        int pinjamanAktif = HitungPinjamanAktifSiswa(namaPeminjam);
-        if (pinjamanAktif >= KuotaPinjamMaksimal)
-            return (false, $"Siswa '{namaPeminjam}' telah mencapai batas maksimal kuota ({KuotaPinjamMaksimal} buku aktif).");
+        if (HitungPinjamanAktifSiswa(siswa) >= KuotaPinjamMaksimal)
+            return (false, $"{siswa.NamaLengkap} sudah mencapai batas maksimal ({KuotaPinjamMaksimal} buku aktif).", null);
 
         // Validasi duplikasi peminjaman buku yang sama
-        bool sedangPinjamBukuSama = DaftarTransaksi.Any(t =>
-            t.NamaPeminjam.Equals(namaPeminjam, StringComparison.OrdinalIgnoreCase) &&
-            t.KodeBuku.Equals(kodeBuku, StringComparison.OrdinalIgnoreCase) &&
-            t.StatusPeminjaman.StartsWith("Dipinjam", StringComparison.OrdinalIgnoreCase));
+        if (DaftarTransaksi.Any(t => MilikSiswa(t, siswa) && Peminjaman.SedangDipinjam(t)
+                && t.KodeBuku.Equals(kodeBuku, StringComparison.OrdinalIgnoreCase)))
+            return (false, $"{siswa.NamaLengkap} sudah meminjam buku ini dan belum mengembalikannya.", null);
 
-        if (sedangPinjamBukuSama)
-            return (false, $"Siswa '{namaPeminjam}' sudah meminjam buku ini dan belum mengembalikannya.");
-
-        // Buat ID transaksi baru berurutan
-        string idTrx = $"TRX-{DaftarTransaksi.Count + 1:D3}";
-        string tanggalPinjam = DateTime.Now.ToString("yyyy-MM-dd");
+        int nomor = DaftarTransaksi
+            .Select(t => int.TryParse(t.IdTransaksi.Replace("TRX-", ""), out int n) ? n : 0)
+            .DefaultIfEmpty(0).Max() + 1;
+        string idTrx = $"TRX-{nomor:D3}";
 
         buku.Tersedia = false;
-        var trx = new Transaksi(idTrx, buku.KodeBuku, buku.Judul, namaPeminjam, tanggalPinjam, "-", "Dipinjam");
+        var trx = new Transaksi(idTrx, buku.KodeBuku, buku.Judul, siswa.NamaLengkap,
+            HariIni().ToString("yyyy-MM-dd"), "-", "Dipinjam", siswa.Nis);
         DaftarTransaksi.Add(trx);
 
         SimpanSemua();
-        return (true, $"Buku '{buku.Judul}' berhasil dipinjam atas nama '{namaPeminjam}'. ID: {idTrx}");
+        return (true, $"Buku '{buku.Judul}' berhasil dipinjam atas nama {siswa.NamaLengkap}. ID: {idTrx}", trx);
     }
 
     public (bool Sukses, string Pesan, long Denda) KembalikanBuku(string kodeBuku)
@@ -230,85 +254,102 @@ public class PerpustakaanService
         if (buku.Tersedia) return (false, $"Buku '{buku.Judul}' sudah berstatus Tersedia di rak.", 0);
 
         var trx = DaftarTransaksi.LastOrDefault(t =>
-            t.KodeBuku.Equals(kodeBuku, StringComparison.OrdinalIgnoreCase) &&
-            t.StatusPeminjaman.StartsWith("Dipinjam", StringComparison.OrdinalIgnoreCase));
-
+            t.KodeBuku.Equals(kodeBuku, StringComparison.OrdinalIgnoreCase) && Peminjaman.SedangDipinjam(t));
         if (trx == null) return (false, "Catatan transaksi peminjaman aktif tidak ditemukan.", 0);
 
-        DateTime today = DateTime.Today;
-        string tglKembali = today.ToString("yyyy-MM-dd");
-        trx.TanggalKembali = tglKembali;
+        DateTime today = HariIni();
+        long denda = (long)Peminjaman.HariTerlambat(trx, today) * DendaPerHari;
 
-        // Hitung denda keterlambatan
-        long denda = 0;
-        if (DateTime.TryParse(trx.TanggalPinjam, out DateTime tglPinjam))
-        {
-            DateTime tenggat = tglPinjam.AddDays(BatasHariPinjam);
-            if (today > tenggat)
-            {
-                int hariTelat = (int)(today - tenggat).TotalDays;
-                denda = (long)hariTelat * DendaPerHari;
-            }
-        }
-
-        if (denda > 0)
-        {
-            trx.StatusPeminjaman = $"Dikembalikan (Denda: Rp {denda:N0})";
-        }
-        else
-        {
-            trx.StatusPeminjaman = "Dikembalikan";
-        }
-
+        trx.TanggalKembali = today.ToString("yyyy-MM-dd");
+        trx.StatusPeminjaman = denda > 0 ? $"Dikembalikan (Denda: Rp {denda:N0})" : "Dikembalikan";
         buku.Tersedia = true;
         SimpanSemua();
 
         string pesan = denda > 0
             ? $"Buku '{buku.Judul}' berhasil dikembalikan. Terlambat dikenakan denda Rp {denda:N0}."
             : $"Buku '{buku.Judul}' berhasil dikembalikan tepat waktu tanpa denda.";
-
         return (true, pesan, denda);
     }
 
-    public int HitungPinjamanAktifSiswa(string namaSiswa)
+    public int HitungPinjamanAktifSiswa(ProfilPengguna siswa) =>
+        DaftarTransaksi.Count(t => MilikSiswa(t, siswa) && Peminjaman.SedangDipinjam(t));
+
+    /// <summary>Semua transaksi milik siswa, terbaru dulu.</summary>
+    public IEnumerable<Transaksi> PinjamanSiswa(ProfilPengguna siswa) =>
+        DaftarTransaksi.Where(t => MilikSiswa(t, siswa))
+            .OrderByDescending(t => t.TanggalPinjam, StringComparer.Ordinal)
+            .ThenByDescending(t => t.IdTransaksi, StringComparer.Ordinal);
+
+    public IEnumerable<ProfilPengguna> CariSiswa(string kata)
     {
-        return DaftarTransaksi.Count(t =>
-            t.NamaPeminjam.Equals(namaSiswa, StringComparison.OrdinalIgnoreCase) &&
-            t.StatusPeminjaman.StartsWith("Dipinjam", StringComparison.OrdinalIgnoreCase));
+        kata = kata?.Trim() ?? "";
+        return kata.Length == 0
+            ? DaftarSiswa
+            : DaftarSiswa.Where(s => Cocok(s.NamaLengkap, kata) || Cocok(s.Nis, kata));
     }
+
+    public IEnumerable<Transaksi> CariPinjamanAktif(string kata)
+    {
+        kata = kata?.Trim() ?? "";
+        return DaftarTransaksi.Where(t => Peminjaman.SedangDipinjam(t) && (kata.Length == 0
+            || Cocok(t.NisPeminjam, kata) || Cocok(t.NamaPeminjam, kata)
+            || Cocok(t.JudulBuku, kata) || Cocok(t.KodeBuku, kata)));
+    }
+
+    public (int PinjamHariIni, int KembaliHariIni, int PerluDicek) StatistikHariIni(DateTime hariIni)
+    {
+        string tgl = hariIni.ToString("yyyy-MM-dd");
+        return (
+            DaftarTransaksi.Count(t => t.TanggalPinjam == tgl),
+            DaftarTransaksi.Count(t => t.TanggalKembali == tgl),
+            DaftarTransaksi.Count(t => Peminjaman.HariTerlambat(t, hariIni) > 0));
+    }
+
+    public (int Dipinjam, int Terlambat, int Dikembalikan) StatistikSiswa(ProfilPengguna s, DateTime hariIni)
+    {
+        var milik = DaftarTransaksi.Where(t => MilikSiswa(t, s)).ToList();
+        return (
+            milik.Count(Peminjaman.SedangDipinjam),
+            milik.Count(t => Peminjaman.HariTerlambat(t, hariIni) > 0),
+            milik.Count(t => !Peminjaman.SedangDipinjam(t)));
+    }
+
+    public IEnumerable<Buku> CariBuku(string kata, string? kategori, bool? tersedia, string? rak)
+    {
+        kata = kata?.Trim() ?? "";
+        return DaftarBuku.Where(b =>
+            (kata.Length == 0 || Cocok(b.Judul, kata) || Cocok(b.Penulis, kata) || Cocok(b.KodeBuku, kata) || Cocok(b.Kategori, kata))
+            && (string.IsNullOrEmpty(kategori) || b.Kategori.Equals(kategori, StringComparison.OrdinalIgnoreCase))
+            && (tersedia is null || b.Tersedia == tersedia)
+            && (string.IsNullOrEmpty(rak) || RakDari(b).Equals(rak, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    /// <summary>Segmen pertama lokasi rak, mis. "F-03" dari "F-03 · B2 · 014".</summary>
+    public static string RakDari(Buku b) => b.LokasiRak.Split('·')[0].Trim();
+
+    public IReadOnlyList<string> DaftarKategori() =>
+        DaftarBuku.Select(b => b.Kategori).Where(k => !string.IsNullOrWhiteSpace(k))
+            .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(k => k).ToList();
+
+    public IReadOnlyList<string> DaftarRak() =>
+        DaftarBuku.Select(RakDari).Where(r => r.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(r => r).ToList();
 
     public (int TotalBuku, int Tersedia, int Dipinjam, int Terlambat, long TotalDenda) AmbilStatistik()
     {
         int total = DaftarBuku.Count;
         int dipinjam = DaftarBuku.Count(b => !b.Tersedia);
-        int tersedia = total - dipinjam;
-        int terlambat = 0;
+        DateTime today = HariIni();
+        int terlambat = DaftarTransaksi.Count(t => Peminjaman.HariTerlambat(t, today) > 0);
         long totalDenda = 0;
 
-        DateTime today = DateTime.Today;
-        foreach (var t in DaftarTransaksi)
+        foreach (var t in DaftarTransaksi.Where(t => t.StatusPeminjaman.Contains("Denda: Rp")))
         {
-            if (t.StatusPeminjaman.StartsWith("Dipinjam", StringComparison.OrdinalIgnoreCase))
-            {
-                if (DateTime.TryParse(t.TanggalPinjam, out DateTime tp))
-                {
-                    if (today > tp.AddDays(BatasHariPinjam))
-                        terlambat++;
-                }
-            }
-            else if (t.StatusPeminjaman.Contains("Denda: Rp"))
-            {
-                try
-                {
-                    int idx = t.StatusPeminjaman.IndexOf("Rp");
-                    string num = t.StatusPeminjaman.Substring(idx + 2).Replace(".", "").Replace(")", "").Trim();
-                    if (long.TryParse(num, NumberStyles.Any, CultureInfo.InvariantCulture, out long d))
-                        totalDenda += d;
-                }
-                catch { /* ignore */ }
-            }
+            string num = new string(t.StatusPeminjaman[(t.StatusPeminjaman.IndexOf("Rp") + 2)..].Where(char.IsDigit).ToArray());
+            if (long.TryParse(num, NumberStyles.None, CultureInfo.InvariantCulture, out long d))
+                totalDenda += d;
         }
 
-        return (total, tersedia, dipinjam, terlambat, totalDenda);
+        return (total, total - dipinjam, dipinjam, terlambat, totalDenda);
     }
 }
