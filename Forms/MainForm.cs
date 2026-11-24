@@ -62,6 +62,13 @@ public sealed class MainForm : Form
             object? arg = parts.Length > 1 ? _service.DaftarBuku.FirstOrDefault(b => b.KodeBuku == parts[1]) : null;
             Navigate(parts[0], arg);
         }
+        if (int.TryParse(Environment.GetEnvironmentVariable("PERPUSTAKAAN_SCROLL"), out int scroll) && _workspace != null)
+        {
+            var ws = _workspace;
+            var t = new System.Windows.Forms.Timer { Interval = 700 };
+            t.Tick += (_, _) => { t.Dispose(); ws.AutoScrollPosition = new Point(0, scroll); };
+            t.Start();
+        }
     }
 #endif
 
@@ -177,6 +184,11 @@ public sealed class MainForm : Form
 
     private AppView BuatView(string key) => key switch
     {
+        "BERANDA" => new BerandaView(),
+        "KATALOG" => new KatalogView(),
+        "DETAIL" => new DetailBukuView(),
+        "PINJAMANKU" => new PinjamankuView(),
+        "PROFIL" => new ProfilView(),
         _ => new PlaceholderView(_session!.User.AmbilMenu().FirstOrDefault(m => m.Key == key)?.Label ?? "Detail buku"),
     };
 
@@ -196,6 +208,7 @@ public sealed class MainForm : Form
         _page.ResumeLayout(true);
         PasangLebar();
         _workspace.AutoScrollPosition = Point.Empty;
+        ActiveControl = null; // supaya placeholder pencarian tetap terlihat
     }
 
     private void GantiMode()

@@ -173,12 +173,15 @@ public static class UiHelper
         using (var br = new SolidBrush(text))
             g.DrawString((b?.Penulis ?? "").ToUpperInvariant(), fAuthor, br, new RectangleF(pad, pad, w - pad * 2, fAuthor.Height + 2));
 
-        using (var fTitle = Theme.Fonts.Display(Math.Max(9, w * 0.17f)))
+        string judul = b?.Judul ?? "Judul";
+        int kataTerpanjang = judul.Split(' ').Max(k => k.Length);
+        float px = Math.Min(w * 0.17f, (w - pad * 2) / Math.Max(1, kataTerpanjang * 0.72f)) / Theme.Scale;
+        using (var fTitle = Theme.Fonts.Display(Math.Max(6, px)))
         using (var br = new SolidBrush(text))
         using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisWord })
         {
             float top = pad + Math.Max(5, w * 0.065f) + 4;
-            g.DrawString(b?.Judul ?? "Judul", fTitle, br, new RectangleF(pad, top, w - pad * 2, h * 0.5f), sf);
+            g.DrawString(judul, fTitle, br, new RectangleF(pad, top, w - pad * 2, h * 0.5f), sf);
         }
 
         using (var pen = new Pen(text, Math.Max(1.5f, w / 45f)))

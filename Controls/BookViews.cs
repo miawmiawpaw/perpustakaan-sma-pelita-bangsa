@@ -85,7 +85,8 @@ public class BookRow : BrutalPanel
         if (footer != null)
         {
             footer.Location = new Point(Padding.Left, bottom + S(14));
-            footer.Width = width - Padding.Horizontal;
+            int fw = width - Padding.Horizontal;
+            if (footer is InfoBanner ib) ib.WithWidth(fw); else footer.Width = fw;
             Controls.Add(footer);
             bottom = footer.Bottom;
         }

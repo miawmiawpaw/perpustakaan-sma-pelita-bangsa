@@ -20,6 +20,8 @@ public static class UiKit
             Margin = new Padding(0),
             Padding = new Padding(0),
         };
+        // Emoji butuh font fallback; GDI+ (compatible rendering) tidak punya, jadi pakai GDI untuk label beremoji.
+        if (text.Any(char.IsSurrogate)) l.UseCompatibleTextRendering = false;
         if (maxWidth > 0) l.MaximumSize = new Size(maxWidth, 0);
         return l;
     }

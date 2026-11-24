@@ -135,11 +135,15 @@ public class InfoBanner : BrutalPanel
         if (title != null) col.Add(UiKit.Text(title, Theme.Fonts.Body(14, bold: true), Theme.Current.OnAccent));
         col.Add(UiKit.Text(text, Theme.Fonts.Body(flat ? 12 : 13, bold: flat), Theme.Current.OnAccent));
         row.Add(col);
+        row.Location = new Point(Padding.Left, Padding.Top);
         Controls.Add(row);
         Body = col;
+        _row = row;
     }
 
     /// <summary>Kolom teks, supaya pemanggil bisa menambah tautan di bawahnya.</summary>
+    private readonly FlowLayoutPanel _row;
+
     public FlowLayoutPanel Body { get; }
 
     /// <summary>Lebar tetap: teks dibungkus mengikuti lebar.</summary>
@@ -150,7 +154,7 @@ public class InfoBanner : BrutalPanel
         int inner = width - Padding.Horizontal - S(40);
         foreach (Control c in Body.Controls)
             if (c is Label l) l.MaximumSize = new Size(Math.Max(S(80), inner), 0);
-        Height = Body.GetPreferredSize(new Size(inner, 0)).Height + Padding.Vertical;
+        Height = _row.GetPreferredSize(Size.Empty).Height + Padding.Vertical;
         return this;
     }
 }

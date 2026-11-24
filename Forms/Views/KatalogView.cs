@@ -1,0 +1,217 @@
+using static PerpustakaanPelitaBangsa.Theme;
+using PerpustakaanPelitaBangsa.Controls;
+using PerpustakaanPelitaBangsa.Models;
+
+namespace PerpustakaanPelitaBangsa.Forms.Views;
+
+/// <summary>Katalog (Figma 48:894). Dipakai siswa dan petugas; petugas mendapat tombol "Tambah buku".</summary>
+public sealed class KatalogView : AppView
+{
+    private const int PerHalaman = 6;
+    private string _kata = "";
+    private string? _kategori;
+    private bool? _tersedia;
+    private string? _rak;
+    private int _halaman;
+    private bool _awal = true;
+
+    public override string Judul => Ctx?.IsPetugas == true ? "Katalog buku" : "Cari bacaan lo.";
+    public override string Subjudul => Ctx?.IsPetugas == true
+        ? "Kelola koleksi: tambah, ubah, dan cek status tiap buku."
+        : $"{Ctx?.Service.DaftarBuku.Count ?? 0} buku, satu tempat. Cek statusnya sebelum ke rak.";
+
+    /// <summary>Dipanggil petugas (Task 8) untuk menambah buku; null = tombol disembunyikan.</summary>
+    public Action? TambahBuku { get; set; }
+
+    protected override void Bangun(FlowLayoutPanel col, int width)
+    {
+        if (_awal)
+        {
+            _awal = false;
+            if (Arg is string s) _kata = s;
+        }
+        var p = Theme.Current;
+        var svc = Ctx.Service;
+
+        var cari = new BrutalTextBox("Cari buku, penulis, atau vibes yang lo mau…", actionText: "Cari buku ↵") { Width = width, Text = _kata };
+        cari.Submitted += (_, _) => { _kata = cari.Text; _halaman = 0; Rebuild(); };
+        col.Add(cari);
+
+        // Chip kategori
+        var chips = UiKit.Stack(FlowDirection.LeftToRight, S(10));
+        chips.Add(Chip("Semua buku", _kategori == null, () => { _kategori = null; _halaman = 0; Rebuild(); }));
+        foreach (var k in svc.DaftarKategori())
+            chips.Add(Chip(k, k.Equals(_kategori, StringComparison.OrdinalIgnoreCase), () => { _kategori = k; _halaman = 0; Rebuild(); }));
+        col.Add(chips, S(18));
+
+        // Filter + grid
+        int filterW = S(190);
+        int gridW = width - filterW - S(20);
+        var body = Row(20);
+        body.Add(Filter(filterW));
+
+        var hasil = svc.CariBuku(_kata, _kategori, _tersedia, _rak).ToList();
+        int halamanMaks = Math.Max(0, (hasil.Count - 1) / PerHalaman);
+        _halaman = Math.Clamp(_halaman, 0, halamanMaks);
+        var tampil = hasil.Skip(_halaman * PerHalaman).Take(PerHalaman).ToList();
+
+        var grid = UiKit.Stack(gap: S(20));
+        var head = new Panel { Width = gridW, Height = S(52), BackColor = Color.Transparent };
+        head.Controls.Add(UiKit.Text("Koleksi pilihan", Theme.Fonts.Display(22), p.Ink));
+        var info = UiKit.Text($"Menampilkan {tampil.Count} dari {hasil.Count} buku", Theme.Fonts.Body(12), p.Muted);
+        info.Location = new Point(0, S(32));
+        head.Controls.Add(info);
+        if (TambahBuku != null)
+        {
+            var tambah = new BrutalButton { Text = "+ Tambah buku" }.FitText();
+            tambah.Location = new Point(gridW - tambah.Width, 0);
+            tambah.Click += (_, _) => TambahBuku();
+            head.Controls.Add(tambah);
+        }
+        grid.Add(head);
+
+        if (tampil.Count == 0)
+        {
+            grid.Add(new EmptyStateCard("Yah, bukunya nggak ketemu 😭 Coba kata kunci lain yuk!",
+                $"Hasil untuk \"{_kata}\" · 0 buku", "Reset pencarian", Reset) { Width = gridW });
+        }
+        else
+        {
+            int cols = gridW >= S(640) ? 3 : 2;
+            int cw = (gridW - S(20) * (cols - 1)) / cols;
+            for (int i = 0; i < tampil.Count; i += cols)
+            {
+                var row = Row(20);
+                foreach (var b in tampil.Skip(i).Take(cols))
+                {
+                    var card = new BookCard(b, cw) { HoverFill = p.Yellow };
+                    card.LihatBuku += buku => Ctx.Navigate("DETAIL", buku);
+                    row.Add(card);
+                }
+                grid.Add(row);
+            }
+            if (halamanMaks > 0) grid.Add(Paginasi(halamanMaks, gridW));
+        }
+        grid.Add(UiKit.Text("Status buku diperbarui setiap transaksi petugas.", Theme.Fonts.Body(11), p.Muted), S(8));
+        body.Add(grid);
+        col.Add(body, S(18));
+    }
+
+    private void Reset()
+    {
+        _kata = "";
+        _kategori = null;
+        _tersedia = null;
+        _rak = null;
+        _halaman = 0;
+        Rebuild();
+    }
+
+    private static Control Chip(string text, bool aktif, Action klik)
+    {
+        var b = new BrutalButton
+        {
+            Text = text,
+            Variant = aktif ? BrutalVariant.Ink : BrutalVariant.White,
+            ButtonHeight = S(34),
+            Radius = S(17),
+            Flat = true,
+            Font = Theme.Fonts.Body(12, bold: true),
+        }.FitText();
+        b.Click += (_, _) => klik();
+        return b;
+    }
+
+    private Control Filter(int width)
+    {
+        var p = Theme.Current;
+        var panel = new BrutalPanel { Width = width, ContentPadding = new Padding(S(14)) };
+        int inner = width - panel.Padding.Horizontal;
+        var col = UiKit.Stack(gap: S(8));
+        var head = new Panel { Width = inner, Height = S(22), BackColor = Color.Transparent };
+        head.Controls.Add(UiKit.Text("☰  Filter buku", Theme.Fonts.Body(13, bold: true), p.Ink));
+        var reset = UiKit.Link("Reset", Reset, Theme.Fonts.Body(11, bold: true));
+        reset.Location = new Point(inner - reset.PreferredWidth, S(2));
+        head.Controls.Add(reset);
+        col.Add(head);
+
+        col.Add(UiKit.Text("KATEGORI", Theme.Fonts.Body(11, bold: true), p.Ink), S(14));
+        col.Add(Opsi("Semua kategori", _kategori == null, () => { _kategori = null; Rebuild(); }));
+        foreach (var k in Ctx.Service.DaftarKategori())
+            col.Add(Opsi(k, k.Equals(_kategori, StringComparison.OrdinalIgnoreCase), () => { _kategori = k; _halaman = 0; Rebuild(); }));
+
+        col.Add(UiKit.Text("KETERSEDIAAN", Theme.Fonts.Body(11, bold: true), p.Ink), S(16));
+        col.Add(Opsi("Semua status", _tersedia == null, () => { _tersedia = null; Rebuild(); }));
+        col.Add(Opsi("Ready dipinjam", _tersedia == true, () => { _tersedia = true; _halaman = 0; Rebuild(); }));
+        col.Add(Opsi("Lagi dipinjam", _tersedia == false, () => { _tersedia = false; _halaman = 0; Rebuild(); }));
+
+        col.Add(UiKit.Text("LOKASI RAK", Theme.Fonts.Body(11, bold: true), p.Ink), S(16));
+        var rak = new ComboBox
+        {
+            DropDownStyle = ComboBoxStyle.DropDownList,
+            FlatStyle = FlatStyle.Flat,
+            Font = Theme.Fonts.Body(12),
+            BackColor = p.Surface,
+            ForeColor = p.Ink,
+            Width = inner,
+            AccessibleName = "Lokasi rak",
+        };
+        rak.Items.Add("Semua rak");
+        foreach (var r in Ctx.Service.DaftarRak()) rak.Items.Add(r);
+        rak.SelectedItem = _rak ?? "Semua rak";
+        rak.SelectedIndexChanged += (_, _) =>
+        {
+            var v = rak.SelectedItem as string;
+            string? baru = v == "Semua rak" ? null : v;
+            if (baru == _rak) return;
+            _rak = baru;
+            _halaman = 0;
+            BeginInvoke(Rebuild);
+        };
+        col.Add(rak, S(6));
+
+        var tip = new InfoBanner("F = Fiksi, N = Nonfiksi.\nKode lengkap ada di detail buku.", p.Yellow, null, "Biar nggak nyasar ↗", flat: true).WithWidth(inner);
+        col.Add(tip, S(18));
+
+        col.Location = new Point(panel.Padding.Left, panel.Padding.Top);
+        panel.Controls.Add(col);
+        panel.Height = col.GetPreferredSize(Size.Empty).Height + panel.Padding.Vertical;
+        return panel;
+    }
+
+    private static Control Opsi(string text, bool aktif, Action klik)
+    {
+        var p = Theme.Current;
+        var l = UiKit.Text((aktif ? "◉  " : "○  ") + text, Theme.Fonts.Body(12, bold: aktif), aktif ? p.Link : p.Ink);
+        l.Cursor = Cursors.Hand;
+        l.AccessibleRole = AccessibleRole.RadioButton;
+        l.Click += (_, _) => klik();
+        return l;
+    }
+
+    private Control Paginasi(int halamanMaks, int width)
+    {
+        var row = UiKit.Stack(FlowDirection.LeftToRight, S(10));
+        Control Tombol(string text, bool aktif, Action klik, bool enabled = true)
+        {
+            var b = new BrutalButton
+            {
+                Text = text, Variant = aktif ? BrutalVariant.Ink : BrutalVariant.White,
+                ButtonHeight = S(36), Radius = S(18), Flat = true, Enabled = enabled,
+                Font = Theme.Fonts.Body(12, bold: true),
+            };
+            b.Size = new Size(S(40), S(40));
+            b.Click += (_, _) => klik();
+            return b;
+        }
+        row.Add(Tombol("←", false, () => { _halaman--; Rebuild(); }, _halaman > 0));
+        for (int i = 0; i <= halamanMaks; i++)
+        {
+            int h = i;
+            row.Add(Tombol((i + 1).ToString(), i == _halaman, () => { _halaman = h; Rebuild(); }));
+        }
+        row.Add(Tombol("→", false, () => { _halaman++; Rebuild(); }, _halaman < halamanMaks));
+        row.Margin = new Padding(Math.Max(0, (width - row.GetPreferredSize(Size.Empty).Width) / 2), S(8), 0, 0);
+        return row;
+    }
+}
