@@ -1,73 +1,58 @@
-using System.Drawing.Drawing2D;
-using PerpustakaanPelitaBangsa.Helpers;
-
 namespace PerpustakaanPelitaBangsa.Controls;
 
 /// <summary>
-/// Kontrol kustom visualisasi grafik batang tren sirkulasi peminjaman bulanan.
+/// Grafik batang sirkulasi bergaya Figma: batang bergaris 2 px dengan bayangan keras.
+/// Data diisi lewat SetData (label + nilai), bukan angka tetap.
 /// </summary>
 public class DasborBarChart : Control
 {
-    private readonly string[] _bulan = { "Mei", "Jun", "Jul", "Agu", "Sep", "Okt" };
-    private readonly int[] _values = { 248, 295, 210, 364, 328, 396 };
-    private const int MaxVal = 420;
+    private string[] _labels = Array.Empty<string>();
+    private int[] _values = Array.Empty<int>();
 
     public DasborBarChart()
     {
-        DoubleBuffered = true;
-        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer, true);
+        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer
+                 | ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor, true);
+        BackColor = Color.Transparent;
+    }
+
+    public void SetData(IReadOnlyList<string> labels, IReadOnlyList<int> values)
+    {
+        _labels = labels.ToArray();
+        _values = values.ToArray();
+        Invalidate();
     }
 
     protected override void OnPaint(PaintEventArgs e)
     {
-        base.OnPaint(e);
         var g = e.Graphics;
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-
-        int w = Width;
-        int h = Height - 28;
-        int n = _bulan.Length;
-        int barW = Math.Min(38, Math.Max(20, (w / n) - 24));
-
-        // Garis Grid Horizontal
-        using (var penGrid = new Pen(Color.FromArgb(241, 245, 249), 1))
+        BrutalDraw.Prepare(g);
+        var p = Theme.Current;
+        int n = _labels.Length;
+        if (n == 0)
         {
-            g.DrawLine(penGrid, 20, h, w - 20, h);
-            g.DrawLine(penGrid, 20, h / 2, w - 20, h / 2);
+            using var f0 = Theme.Fonts.Body(13);
+            BrutalDraw.Text(g, "Belum ada data.", f0, p.Muted, ClientRectangle, StringAlignment.Center, StringAlignment.Center);
+            return;
         }
 
-        using var fontVal = new Font("Segoe UI", 8.5f, FontStyle.Bold);
-        using var fontMonth = new Font("Segoe UI", 8f, FontStyle.Regular);
-        using var brushMuted = new SolidBrush(Color.FromArgb(100, 116, 139));
-        using var brushDark = new SolidBrush(Color.FromArgb(15, 23, 42));
+        float bottom = Height - 28, top = 24;
+        int max = Math.Max(1, _values.Max());
+        float slot = (Width - 16f) / n;
+        float barW = Math.Min(48, slot * 0.55f);
+        using var fVal = Theme.Fonts.Body(12, bold: true);
+        using var fLbl = Theme.Fonts.Body(11);
+        using (var pen = new Pen(p.Divider, 1)) g.DrawLine(pen, 8, bottom, Width - 8, bottom);
 
         for (int i = 0; i < n; i++)
         {
-            int slotX = 20 + i * ((w - 40) / n);
-            int bx = slotX + (((w - 40) / n - barW) / 2);
-            int barH = (int)(((double)_values[i] / MaxVal) * (h - 26));
-            int by = h - barH;
-
-            // Bar bulat
-            var barRect = new Rectangle(bx, by, barW, barH);
-            bool isCurrent = (i == n - 1);
-
-            Color barColor = isCurrent ? Color.FromArgb(29, 59, 139) : Color.FromArgb(191, 219, 254);
-            using (var brushBar = new SolidBrush(barColor))
-            {
-                using var path = UiHelper.CreateRoundedRectanglePath(barRect, 4);
-                g.FillPath(brushBar, path);
-            }
-
-            // Nilai angka di atas bar
-            string sv = _values[i].ToString();
-            var sizeVal = g.MeasureString(sv, fontVal);
-            g.DrawString(sv, fontVal, isCurrent ? brushDark : brushMuted, bx + (barW - sizeVal.Width) / 2, by - 16);
-
-            // Label Bulan di bawah bar
-            string bm = _bulan[i];
-            var sizeBm = g.MeasureString(bm, fontMonth);
-            g.DrawString(bm, fontMonth, brushMuted, bx + (barW - sizeBm.Width) / 2, h + 8);
+            float x = 8 + i * slot + (slot - barW) / 2;
+            float h = Math.Max(4, (bottom - top) * _values[i] / max);
+            var bar = new RectangleF(x, bottom - h, barW, h - 1);
+            var fill = i == n - 1 ? p.Blue : i % 2 == 0 ? p.Mint : p.Lavender;
+            BrutalDraw.Card(g, bar, fill, 6, 3);
+            BrutalDraw.Text(g, _values[i].ToString(), fVal, p.Ink, new RectangleF(x - 10, bar.Y - 20, barW + 20, 18), StringAlignment.Center);
+            BrutalDraw.Text(g, _labels[i], fLbl, p.Muted, new RectangleF(x - 16, bottom + 6, barW + 32, 18), StringAlignment.Center);
         }
     }
 }

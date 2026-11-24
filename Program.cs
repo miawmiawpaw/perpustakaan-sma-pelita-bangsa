@@ -13,7 +13,7 @@ static class Program
         {
             Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
             ApplicationConfiguration.Initialize();
-            Application.Run(new UiGallery());
+            Application.Run(new UiGallery(args.Length > 1 && int.TryParse(args[1], out int y) ? y : 0));
             return;
         }
         if (args.Length > 0 && args[0] == "--reset-demo")
