@@ -1,302 +1,441 @@
-# design.md — Sistem Perpustakaan Digital SMA Pelita Bangsa
+# design.md — Pelita Pustaka
 
-Dokumen ini adalah **sumber kebenaran tunggal** untuk tampilan aplikasi desktop (C# / Windows).
-Semua ukuran, warna, dan jarak HARUS diambil dari token di bawah. Jangan menulis angka literal di Designer/XAML/kode UI.
+Sistem desain untuk aplikasi peminjaman buku perpustakaan **SMA Pelita Bangsa** (Windows desktop, C#). Dokumen ini disusun dari 7 layar desain: Beranda siswa (terang &amp; gelap), Katalog buku, Detail buku, Pinjamanku, Meja sirkulasi (petugas), dan Etalase status antarmuka.
 
-- **Platform:** Windows desktop, C# (.NET 8). Asumsi: Windows Forms. Jika WPF, pakai token yang sama sebagai `ResourceDictionary`.
-- **Karakter visual:** bersih, tenang, mirip aplikasi akademik. Navy sebagai identitas, banyak ruang putih, satu aksi utama per layar.
-- **Prinsip:** konsisten > selera pribadi; semua nilai dari skala 4/8pt; kontras WCAG 2.2 AA; jangan mengubah teks/fungsi yang sudah ada.
+> **Catatan:** warna, garis, bayangan, radius, dan font sudah **dicocokkan dengan file Figma** (PBO-UAS, page "desain baru"). Angka lain (jarak, skala tipografi) masih estimasi dari screenshot 1440 px. Implementasinya di aplikasi dijelaskan di bagian 10.
 
 ---
 
-## 1. Masalah di UI saat ini (yang harus diperbaiki)
+## 1. Karakter desain
 
-| # | Layar | Masalah | Perbaikan |
-|---|---|---|---|
-| 1 | Login | Judul "Masuk ke Akun Anda" menimpa subjudul; headline kiri menimpa deskripsi; deskripsi terpotong ("proteksi kuota,") | Susun dengan `TableLayoutPanel`/`FlowLayoutPanel` (tanpa posisi absolut), label `AutoSize`, jarak antar teks 8–16 |
-| 2 | Login | Kolom Username/Password hampir tak terlihat (abu muda di atas putih, tanpa border) | Input: border 1px `border-strong` (3.46:1), radius 8, tinggi 40, fokus ring primary |
-| 3 | Login | Panel "Akun Demo" kosong & tinggi tak perlu; form tidak di tengah vertikal | Hapus ruang kosong, form dipusatkan vertikal, lebar form maks 400 |
-| 4 | Semua | Item sidebar aktif tidak konsisten (Dashboard: blok kosong di atas menu; Data Buku abu, Pencarian biru) | Satu gaya aktif: latar `primary-50`, teks `primary-700`, bar kiri 3px primary |
-| 5 | Semua | Subjudul header: spasi ganda & "[Penyimpanan: ● MySQL XAMPP Aktif]" dalam kurung | Pisah jadi *status chip* kecil di kanan header (titik hijau + "MySQL terhubung") |
-| 6 | Dashboard | Panel "Koleksi Terpopuler" kosong total | Isi daftar peringkat (judul + jumlah pinjam) atau **empty state** dengan ikon + teks |
-| 7 | Dashboard | "Total Denda Rp 21.000" berwarna hijau (hijau = sukses, denda bukan hal positif) | Angka netral (`neutral-900`), ikon chip amber |
-| 8 | Dashboard | Status transaksi hanya teks; "Dikembalikan (Denda: Rp 3.000)" membungkus dua baris | Badge status + kolom **Denda** terpisah |
-| 9 | Data Buku | Status memakai sel berwarna penuh (hijau/merah memenuhi sel) | Badge pill di dalam sel, latar baris tetap netral |
-| 10 | Data Buku | Teks seluruh baris pertama berwarna biru (state hover/terpilih bocor ke teks) | Baris terpilih: latar `primary-50`, teks tetap `neutral-900` |
-| 11 | Data Buku | "Rak B-12, Lantai 1" membungkus 2 baris; header "Judul Buku" membungkus | Lebar kolom ditetapkan, `Judul` fleksibel (Fill), rak min. 160 |
-| 12 | Data Buku | Tabel terpotong di bawah (BK-009 tak terlihat), tombol aksi menempel di tepi | Tabel `Dock=Fill` dalam kontainer, tombol aksi di toolbar atas atau footer tetap dengan jarak 16 |
-| 13 | Data Buku | Tinggi toolbar tak seragam (cari ±24, dropdown ±28, tombol ±34) | Semua kontrol toolbar tinggi **36** |
-| 14 | Tambah Buku | Tombol "Batal" menempel & terpotong di tepi kanan dialog; label menempel ke input; kotak input persegi hitam | Padding dialog 24, label↔input 4, antar field 16, tombol rata kanan, input gaya standar |
-| 15 | Pencarian | Kolom pencarian hanya garis bawah; judul detail punya strip putih; panel detail banyak ruang kosong | Input gaya standar; panel detail = card dengan padding 24 |
-| 16 | Semua | Emoji sebagai ikon (🤚, 🔍) dengan ukuran & warna acak | Ikon font **Segoe Fluent Icons** (fallback Segoe MDL2 Assets), 20px, warna `neutral-600` |
+**Neo-brutalism yang ramah.** Dasarnya krem hangat, garis tepi hitam tebal, bayangan tegas tanpa blur, warna-warna cerah (biru, mint, kuning, pink, lavender). Terasa seperti stiker dan kartu perpustakaan, bukan dashboard korporat.
+
+Prinsip utama:
+
+1. **Tebal dan tegas.** Setiap kartu, tombol, input, dan stiker punya garis tepi hitam dan bayangan keras. Tidak ada gradient, tidak ada blur shadow.
+2. **Warna = makna.** Setiap warna punya peran tetap (lihat bagian 2.2). Jangan memakai warna hanya untuk hiasan.
+3. **Status tidak bergantung warna.** Selalu pasangkan warna + teks + simbol.
+4. **Satu aksi utama per area.** Biru = aksi utama, kuning = aksi/CTA sekunder di katalog dan hero.
+5. **Bahasa santai tapi jelas.** Siswa disapa dengan "lo"; petugas dengan bahasa netral dan ringkas.
+6. **Dua peran, satu sistem.** Ruang Siswa dan Ruang Petugas memakai komponen yang sama; yang berbeda hanya isi navigasi dan konten.
 
 ---
 
 ## 2. Design tokens
 
-### 2.1 Warna
+### 2.1 Warna dasar (mode terang)
 
-**Primary (navy, identitas yang sudah ada)**
 
-| Token | Hex | Pemakaian |
-|---|---|---|
-| `primary-900` | `#0F2A5C` | Latar panel kiri login (lebih gelap) |
-| `primary-700` | `#1E3A8A` | **Tombol utama, header tabel, teks aktif, logo** |
-| `primary-800` | `#1E40AF` | Hover tombol utama |
-| `primary-600` | `#1D4ED8` | Link, fokus ring |
-| `primary-100` | `#E0E7FF` | Pressed item ringan, avatar |
-| `primary-50` | `#EFF6FF` | Item sidebar aktif, baris terpilih/hover tabel |
+| Token          | Hex (Figma)    | Pemakaian                                             |
+| -------------- | -------------- | ----------------------------------------------------- |
+| `bg-page`      | `#FFFAEB`      | Latar halaman (krem)                                  |
+| `surface`      | `#FFFFFF`      | Kartu, input pencarian, tabel                         |
+| `surface-warm` | `#FFFAEB`      | Kartu hasil pilihan di form petugas, kotak cover buku |
+| `surface-tint` | `#E8EAFF`      | Panel "Catat pengembalian" (lavender muda)            |
+| `ink`          | `#111111`      | Teks utama, garis tepi, bayangan keras, chip aktif    |
+| `ink-muted`    | `#595953`      | Teks sekunder, subjudul, footer                       |
+| `border`       | `#111111`      | Semua garis tepi komponen (2 px)                      |
+| `divider`      | `#D9D9D9`      | Garis antar baris tabel (1 px)                        |
 
-**Neutral (slate)**
 
-| Token | Hex | Pemakaian |
-|---|---|---|
-| `neutral-0` | `#FFFFFF` | Card, dialog, panel kanan login |
-| `neutral-50` | `#F8FAFC` | Latar jendela/konten, zebra baris |
-| `neutral-100` | `#F1F5F9` | Tombol sekunder, hover netral |
-| `neutral-200` | `#E2E8F0` | Divider, border card |
-| `border-strong` | `#7C8BA1` | **Border input & kontrol** (kontras 3.46:1 ≥ 3:1) |
-| `neutral-500` | `#64748B` | Teks sekunder/placeholder (4.76:1 di atas putih) |
-| `neutral-600` | `#475569` | Ikon, label |
-| `neutral-900` | `#0F172A` | Teks utama |
+### 2.2 Warna aksen dan perannya
 
-> Aturan: teks `neutral-500` hanya di atas `neutral-0` / `neutral-50`. Jangan di atas `neutral-100` (4.34:1, gagal).
-> `#94A3B8` dan `#CBD5E1` **bukan untuk teks atau border input** (kontras < 3:1); hanya untuk dekorasi/disabled.
 
-**Semantic (selalu dipasangkan dengan ikon/teks, bukan warna saja)**
+| Token             | Hex (Figma)    | Peran                                                                                                                   |
+| ----------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `accent-blue`     | `#3B5BFF`      | Aksi utama, menu aktif sidebar, tombol "Pinjam buku ini", "Catat peminjaman", tautan, kartu statistik "Pinjam hari ini" |
+| `accent-mint`     | `#5EEAD4`      | Sukses, tersedia, "Ready dipinjam", "Sudah kembali", notifikasi berhasil, "Catat pengembalian"                          |
+| `accent-yellow`   | `#FFE45E`      | Peringatan, "Telat nih", banner info, tombol "Lihat buku", logo, CTA hero                                               |
+| `accent-pink`     | `#FF6B9D`      | "Lagi dipinjam" (tidak tersedia), avatar, kartu statistik "Terlambat" (siswa)                                           |
+| `accent-lavender` | `#C4B5FD`      | Kartu identitas/anggota, header tabel, kartu promo sidebar, badge "Pinjam"                                              |
 
-| Makna | Teks | Latar | Kontras | Dipakai untuk |
-|---|---|---|---|---|
-| Success | `#047857` | `#D1FAE5` | 4.84:1 | Status **Tersedia**, Dikembalikan, "Terhubung" |
-| Warning | `#B45309` | `#FEF3C7` | 4.51:1 | Status **Dipinjam**, denda |
-| Danger | `#B91C1C` | `#FEE2E2` | 5.30:1 | **Terlambat**, Hapus, error validasi |
-| Info | `#1E3A8A` | `#EFF6FF` | 9.52:1 | Info netral |
 
-Perubahan makna: **Dipinjam = amber** (kondisi normal, bukan error), **Terlambat = merah**.
+### 2.3 Warna sampul buku (ilustrasi)
 
-### 2.2 Spacing (skala 4pt)
+Sampul dibuat flat dengan satu ikon garis. Dipakai sebagai konten, bukan token UI.
 
-| Token | px | Pemakaian |
-|---|---|---|
-| `s1` | 4 | Label ↔ input, ikon ↔ teks rapat |
-| `s2` | 8 | Gap ikon ↔ label tombol, antar elemen kecil |
-| `s3` | 12 | Padding sel tabel (horizontal), antar item sidebar |
-| `s4` | 16 | Antar field form, padding card kecil |
-| `s5` | 24 | Padding card/dialog/konten utama |
-| `s6` | 32 | Antar bagian dalam halaman |
-| `s7` | 48 | Padding panel login |
 
-Aturan: jarak di dalam grup < jarak antar grup. Tidak boleh angka ganjil (13, 15, 22).
+| Buku            | Warna sampul             | Ikon                    |
+| --------------- | ------------------------ | ----------------------- |
+| Bumi            | `#1F3A6E` (biru tua)     | Bulan sabit + gelombang |
+| Laskar Pelangi  | `#F59A4A` (oranye)       | Matahari + bukit        |
+| Laut Bercerita  | `#8ED8DC` (tosca)        | Gelombang               |
+| Filosofi Teras  | `#E04F38` (merah)        | Pilar                   |
+| Negeri 5 Menara | `#F2D580` (kuning pasir) | Menara                  |
+| Sapiens         | `#EDE6D3` (krem)         | Sidik jari              |
 
-### 2.3 Tipografi — Segoe UI
 
-Satu family (**Segoe UI**) + ikon (**Segoe Fluent Icons**). Hanya weight Regular (400), Semibold (600), Bold (700).
-Ukuran dalam **px** (di WinForms: `GraphicsUnit.Pixel`, atau konversi pt = px × 0.75).
+### 2.4 Mode gelap
 
-| Peran | px / line | Weight | Contoh |
-|---|---|---|---|
-| Caption | 12 / 16 | 600 | Label kartu statistik (kapital), header tabel |
-| Small | 14 / 20 | 400 | Sel tabel, helper text, placeholder |
-| **Body** | **14 / 20** | **400** | Teks umum desktop (kerapatan data) |
-| Label | 14 / 20 | 600 | Label form, tombol |
-| H3 | 20 / 28 | 600 | Judul card/panel, judul dialog |
-| H2 | 24 / 32 | 700 | Sapaan "Selamat pagi, Bu Rina", judul form login |
-| H1 | 32 / 40 | 700 | Headline panel kiri login, angka statistik |
+Hanya diperlihatkan di Beranda siswa. Struktur sama; yang berubah adalah permukaan dan teks.
 
-Minimum 12px untuk semua teks. Judul/headline tidak boleh dalam kotak yang lebih sempit dari teksnya (hindari overlap): beri `MaximumSize` lebar + `AutoSize = true`.
 
-### 2.4 Radius, border, elevasi
+| Token        | Hex (Figma)    | Catatan                                                                          |
+| ------------ | -------------- | -------------------------------------------------------------------------------- |
+| `bg-page`    | `#0F172A`      | Biru-navy sangat gelap                                                           |
+| `surface`    | `#1E293B`      | Kartu, sidebar, kolom pencarian                                                  |
+| `ink` (teks) | `#FFFBF0`      | Teks utama                                                                       |
+| `ink-muted`  | `#CBD5E1`      | Teks sekunder                                                                    |
+| `border`     | `#111111`      | Garis tepi dan bayangan tetap hitam; menyatu dengan latar gelap                  |
+| Tautan       | `#5EEAD4`      | Tautan berubah dari biru ke mint agar kontras                                    |
+| Warna aksen  | sama           | Kartu statistik, banner, dan stiker tetap memakai warna terang dengan teks hitam |
 
-| Token | Nilai | Pemakaian |
-|---|---|---|
-| `r-sm` | 4 | Badge kecil |
-| `r-md` | 8 | **Input, tombol, item sidebar** |
-| `r-lg` | 12 | Card, panel |
-| `r-xl` | 16 | Dialog/modal |
-| `r-pill` | 999 | Badge status, avatar |
 
-Card: **border 1px `neutral-200`, tanpa shadow** (pilih satu). Dialog: shadow lembut dari OS (`FormBorderStyle.FixedDialog`) + border.
+Tombol mode: ikon matahari (terang) ↔ ikon bulan di chip lavender (gelap).
 
-### 2.5 Ukuran komponen
+### 2.5 Tipografi
 
-| Komponen | Ukuran |
-|---|---|
-| Input / ComboBox | tinggi **36** (login: **40**), padding-x 12, radius 8 |
-| Tombol md | tinggi **36**, padding-x 16 |
-| Tombol lg (CTA login) | tinggi **44**, lebar penuh form |
-| Tombol sm | tinggi 32, padding-x 12 |
-| Ikon | 20px (di tombol sm 16px) |
-| Baris tabel | tinggi **44**; header **40** |
-| Item sidebar | tinggi **40**, padding-x 12, radius 8 |
-| Sidebar | lebar **240** |
-| Header halaman | tinggi **72**, padding-x 24 |
-| Avatar | 40 × 40, pill |
-| Jarak antar target klik | ≥ 8 |
 
-Ukuran jendela minimum: **1024 × 640**. Konten di bawah itu harus scroll, bukan terpotong.
+| Peran                             | Font                                | Catatan                             |
+| --------------------------------- | ----------------------------------- | ----------------------------------- |
+| Judul, angka statistik, nama buku | **Space Grotesk** (Bold/SemiBold)   | Karakter geometris, khas desain ini |
+| Isi, label, tabel, tombol kecil   | **Inter** (Regular/Medium/SemiBold) |                                     |
 
-### 2.6 State interaksi (wajib untuk setiap kontrol)
 
-| State | Tombol utama | Input | Baris tabel |
-|---|---|---|---|
-| Default | bg `primary-700`, teks putih | border `border-strong`, bg putih | bg putih / zebra `neutral-50` |
-| Hover | bg `primary-800` | border `neutral-600` | bg `primary-50` |
-| Focus | ring 2px `primary-600` offset 2 | border `primary-600` 2px | — |
-| Pressed | bg `#172554` | — | — |
-| Selected | — | — | bg `primary-100`, teks tetap `neutral-900` |
-| Disabled | bg `neutral-200`, teks `neutral-500` | bg `neutral-100` | — |
-| Error | — | border `#B91C1C` + pesan 12px merah di bawah, ikon ⚠ | — |
+Skala (estimasi):
 
-Tombol sekunder: bg `neutral-100`, teks `neutral-900`, border `neutral-200`. Tombol bahaya (Hapus): bg putih, teks & border `#B91C1C`; saat hover bg `#FEE2E2`. Hapus selalu minta konfirmasi dialog.
 
-Keyboard: `Tab` urut logis; `Enter` = tombol utama dialog; `Esc` = Batal; `Ctrl+F` fokus ke pencarian; `Ctrl+N` Tambah Buku; fokus selalu terlihat.
+| Gaya           | Ukuran / Line-height | Weight       | Contoh                                                     |
+| -------------- | -------------------- | ------------ | ---------------------------------------------------------- |
+| Display angka  | 32 / 40              | 700          | "18", "02" di kartu statistik                              |
+| H1 halaman     | 40 / 48              | 700          | "Meja sirkulasi", "Pinjamanku"                             |
+| H2 section     | 24 / 32              | 700          | "Lagi lo baca", "Riwayat terbaru"                          |
+| H3 judul kartu | 20 / 28              | 700          | "Laskar Pelangi", "Catat peminjaman"                       |
+| Body           | 14 / 20              | 400          | Subjudul halaman, isi banner                               |
+| Label / tombol | 14 / 20              | 600          | Tombol, item menu                                          |
+| Caption        | 12 / 16              | 400–500      | Metadata (NIS, kode eksemplar), footer, catatan bawah form |
+| Overline       | 12 / 16              | 600, kapital | "PERPUSTAKAAN / RUANG SISWA", header tabel                 |
+
+
+Catatan: di screenshot beberapa teks kecil tampak di bawah 12 px (mis. judul di sampul mini, catatan kaki). Di aplikasi, **batas minimum 12 px** untuk teks informatif.
+
+### 2.6 Spacing (skala 4 pt)
+
+`4 · 8 · 12 · 16 · 24 · 32 · 48`
+
+
+| Pemakaian                    | Nilai  |
+| ---------------------------- | ------ |
+| Padding dalam kartu          | 24     |
+| Jarak antar kartu dalam grid | 24–32  |
+| Jarak antar section          | 32–48  |
+| Padding horizontal tombol    | 16–24  |
+| Padding chip/stiker          | 4 × 12 |
+| Jarak ikon ↔ teks            | 8      |
+
+
+### 2.7 Bentuk, garis, dan bayangan
+
+
+| Token                   | Nilai                                           | Pemakaian                                      |
+| ----------------------- | ----------------------------------------------- | ---------------------------------------------- |
+| `border-width`          | 2 px (kartu/tombol/input), 1 px (divider tabel) | Tetap, tidak berubah saat hover                |
+| `radius-sm`             | 8                                               | Kotak cover kecil                              |
+| `radius-md`             | 12–16                                           | Tombol, input, banner                          |
+| `radius-lg`             | 20                                              | Kartu besar, sidebar, panel                    |
+| `radius-pill`           | 999                                             | Stiker status, chip filter, badge              |
+| `shadow-card`           | offset 4 × 4, blur 0, warna `ink`               | Kartu, panel, input pencarian, kartu statistik |
+| `shadow-card-hover`     | offset 8 × 8, blur 0                            | Kartu saat disorot (kartu naik 4 px)           |
+| `shadow-button`         | offset 4 × 4, blur 0                            | Tombol normal                                  |
+| `shadow-button-pressed` | offset 1 × 1, blur 0                            | Tombol ditekan (tombol bergeser 3 px)          |
+
+
+Kartu dan stiker boleh sedikit miring (±1–2°) untuk kesan "tempel" (notifikasi berhasil, label "Masuk dunia paralel"). Pakai hemat, hanya untuk momen hangat, bukan tabel atau form.
+
+### 2.8 Ikon
+
+Gaya garis (outline), stroke ±2 px, ukuran 20–24 px, warna `ink`. Dipakai: beranda, pencarian, buku terbuka, profil, pemindai (scan), kalender, jam, centang, panah keluar (↗), panah kembali, filter, matahari/bulan, kartu identitas. Ikon dekoratif berbentuk bintang 4 sudut (✦) dipakai sebagai penanda banner info dan logo kartu promo.
 
 ---
 
-## 3. Layout kerangka aplikasi
+## 3. Layout
+
+### 3.1 Kerangka halaman (desktop, 1440 px)
 
 ```
-┌──────────────┬──────────────────────────────────────────────┐
-│ Sidebar 240  │ Header 72 : Sapaan (H2)      [chip DB] Avatar│
-│  Logo        ├──────────────────────────────────────────────┤
-│  Menu ×5     │ Konten  (padding 24, latar neutral-50)       │
-│              │   ┌ card ─────────────────────────────────┐  │
-│  ─────────   │   │ ...                                   │  │
-│  Keluar      │   └───────────────────────────────────────┘  │
-└──────────────┴──────────────────────────────────────────────┘
+┌────────────┬──────────────────────────────────────────────┐
+│  Sidebar   │  Topbar: breadcrumb (kiri) · tanggal · tema · avatar (kanan)
+│  ±230 px   │  Judul halaman (H1) + subjudul
+│  (kartu    │  Konten (grid)
+│  melayang) │  ...
+│            │  Footer: "Pelita Pustaka · SMA Pelita Bangsa" · "Butuh bantuan? Tanya petugas ↗"
+└────────────┴──────────────────────────────────────────────┘
+
 ```
 
-- Gunakan `TableLayoutPanel` 2 kolom (240 | fill) pada root; konten `Dock = Fill`. **Tanpa koordinat absolut** agar tidak menimpa pada DPI 125–150%.
-- `AutoScaleMode = Dpi`, aktifkan `PerMonitorV2` (`Application.SetHighDpiMode(HighDpiMode.PerMonitorV2)`).
-- Aktifkan `DoubleBuffered` pada panel/DataGridView untuk mencegah kedip.
+- Margin luar halaman ≈ 30 px. Sidebar adalah **kartu** (radius 20, border 2, shadow 4) setinggi konten, bukan panel yang menempel ke tepi.
+- Konten dimulai ±30 px di kanan sidebar dan memakai grid 12 kolom.
+- Jendela C# dengan lebar kurang dari 1100 px: sidebar boleh diciutkan menjadi ikon saja (lihat bagian 8).
 
-### Sidebar
-- Latar putih, border kanan 1px `neutral-200`.
-- Atas: logo ikon Library 24px `primary-700` + "Perpustakaan" (H3, `primary-700`) + "SMA Pelita Bangsa" (12px, `neutral-500`). Padding 24.
-- Menu (jarak 4 antar item): Pencarian Buku, Data Buku, Peminjaman, Anggota, Laporan. Ikon 20px + label 14/600. Aktif: bg `primary-50`, teks & ikon `primary-700`, bar kiri 3px.
-- Bawah: tombol **Keluar Akun** — gaya bahaya ringan (teks `#B91C1C`, bg putih, border `#FEE2E2`), tinggi 40, margin 16.
+### 3.2 Sidebar
 
-### Header
-- Kiri: "Selamat pagi, Bu Rina" (H2) + subjudul 14px `neutral-500`: "Kelola koleksi dan sirkulasi hari ini." (perbaiki spasi ganda). Ikon tangan emoji dihapus atau diganti ikon kecil.
-- Kanan: chip status DB (pill success: ● "MySQL terhubung") lalu avatar inisial 40px (`primary-700`, teks putih) + nama (14/600) + peran (12 `neutral-500`).
-- Salam menyesuaikan jam (pagi/siang/sore/malam) — opsional.
+Dari atas ke bawah:
 
----
+1. **Logo**: kotak kuning 40 × 40 (radius 12, border 2) berisi ikon buku + teks "pelita pustaka." (Space Grotesk, huruf kecil, titik di akhir).
+2. Label kecil "SMA PELITA BANGSA" (overline).
+3. **Menu navigasi** (tinggi item ±48, radius 12):
+   - Siswa: Beranda · Katalog · Pinjamanku · Profil
+   - Petugas: Sirkulasi · Katalog · Siswa · Laporan
+   - Aktif: latar `accent-blue`, teks putih, border 2, shadow 4 × 4
+   - Tidak aktif: tanpa latar, teks `ink`, ikon di kiri
+4. **Kartu promo**: latar lavender, ikon ✦, teks "Buku baru, perspektif baru.", jam buka "Buka Senin–Jumat 07.00–15.30 WIB".
+5. **Blok akun** di bagian bawah: "MASUK SEBAGAI SISWA/PETUGAS" → nama → info (kelas + NIS, atau peran "Pustakawan") → tautan "Keluar akun ↗".
 
-## 4. Spesifikasi per layar
+### 3.3 Topbar
 
-### 4.1 Login
-Dua panel sama lebar (50/50), tinggi penuh; minimum jendela 1024×640.
-
-**Panel kiri** (`primary-900`, padding 48, konten dari atas ke bawah dengan `FlowLayoutPanel` vertikal):
-1. Logo ikon + "Perpustakaan SMA Pelita Bangsa" (H3, putih)
-2. Badge "SISTEM DIGITALISASI PUSTAKA MODERN" (caption 12/600, teks `#BFDBFE`, latar `primary-700`, radius pill, padding 4×12)
-3. Headline H1 putih, **satu paragraf** dengan wrap: "Kelola Koleksi Sirkulasi Buku Lebih Cepat" (`MaximumSize.Width = 440`)
-4. Deskripsi 14/20 `#CBD5E1`: "Aplikasi manajemen perpustakaan terpadu sekolah. Mendukung katalog otomatis, pelacakan peminjaman, proteksi kuota, …" (lengkapi kalimat; jangan berakhir koma)
-5. Card info "AKUN DEMO DATABASE" (latar putih 8% opacity / `#14357A`, border `#2A4A94`, radius 12, padding 16, **tinggi mengikuti isi**): ikon kunci amber `#F59E0B` + judul 12/600; isi 14px "Admin dan Siswa login memakai kredensial MySQL."
-
-**Panel kanan** (putih; form dipusatkan vertikal & horizontal, lebar maks **400**):
-1. "Masuk ke Akun Anda" (H2) → jarak 8 → subjudul 14 `neutral-500`
-2. Jarak 24 → **segmented control** peran: "Pustakawan | Siswa" (tinggi 40, radius 8; aktif = `primary-700` teks putih, nonaktif = `neutral-100` teks `neutral-900`; ikon 16px)
-3. Jarak 24 → label "Nama Pengguna" → input 40 (ikon Contact di kiri, placeholder "Masukkan username")
-4. Jarak 16 → label "Kata Sandi" → input 40 (ikon kunci kiri, tombol mata kanan untuk tampilkan/sembunyikan)
-5. Jarak 24 → tombol **"Masuk ke Sistem →"** lebar penuh, tinggi 44, `primary-700`
-6. Jarak 16 → helper 12px `neutral-500` "Akun dikelola melalui database oleh admin sistem."
-- Error login: banner danger di atas tombol (ikon ⚠ + pesan), bukan MessageBox.
-- `AcceptButton` = tombol masuk; fokus awal di Username.
-
-### 4.2 Dashboard
-Konten (padding 24), urutan vertikal, jarak 24:
-
-**Baris 1 — 4 kartu statistik** (`TableLayoutPanel` 4 kolom sama lebar, gap 16, tinggi 112, card `r-lg`, padding 20):
-- Ikon dalam chip 40×40 (`r-md`, latar tint) + label caption kapital `neutral-600`
-- Angka H1 (32/40 bold)
-- Total Koleksi: ikon Library, chip `primary-50`, angka `primary-700`
-- Dipinjam: ikon Sync, chip `#FEF3C7`, angka `neutral-900`
-- Terlambat: ikon Warning, chip `#FEE2E2`, angka `#B91C1C`
-- Total Denda: ikon Money, chip `#FEF3C7`, angka `neutral-900` ("Rp 21.000", format `id-ID`)
-
-**Baris 2 — dua card** (rasio kolom 2 : 1, gap 24, tinggi mengisi sisa):
-- **Sirkulasi Transaksi Terbaru** (kiri): judul H3 + ikon; tabel kolom `Nama Peminjam | Judul Buku | Tgl Pinjam | Status | Denda`. Tanggal diformat `dd MMM yyyy` ("05 Okt 2026"). Status = badge (Dikembalikan=success, Dipinjam=warning, Terlambat=danger). Denda = rata kanan "Rp 3.000" atau "—".
-- **Koleksi Terpopuler** (kanan): daftar peringkat 5 buku: nomor bulat 24px `primary-50`, judul (14/600), penulis (12 `neutral-500`), jumlah pinjam rata kanan ("12×"). Data: `GROUP BY` buku pada tabel peminjaman, `ORDER BY COUNT DESC LIMIT 5`. Jika kosong → **empty state**: ikon bintang 32px `neutral-500`, "Belum ada data peminjaman", helper 12px.
-
-### 4.3 Pencarian Buku
-- **Toolbar card** (padding 16, `r-lg`): input pencarian (lebar fleksibel, tinggi 36, ikon Search kiri, placeholder "Cari judul, pengarang, topik, atau kode…") + ComboBox kategori (lebar 200). Pencarian live dengan debounce 250ms. `Ctrl+F` fokus ke kolom ini.
-- **Dua kolom** (gap 24): tabel hasil (fleksibel) | **panel detail** (lebar 360, card).
-- Tabel: `Kode | Judul Buku | Penulis | Kategori | Status` (status = badge). Judul = Fill, kolom lain lebar tetap.
-- Panel detail (padding 24): overline "INFORMASI DETAIL BUKU" (caption, ikon buku) → judul H2 (tanpa strip putih) → "Karya: Andrea Hirata (2005)" (14 italic `neutral-500`) → daftar properti (label 14/600 `neutral-600` lebar 96 | nilai 14) → badge status → tombol **"Pinjam Buku Ini"** (primary, lebar penuh, tinggi 40; **disabled** jika status Dipinjam, dengan teks "Sedang dipinjam"). Belum ada pilihan → empty state "Pilih buku untuk melihat detail".
-
-### 4.4 Data Buku
-- **Baris ringkasan** (chip): "Total: 9 buku" (`primary-50`), "Tersedia: 8 eks" (success), "Dipinjam: 1 eks" (warning) — tinggi 28, pill, 12/600.
-- **Toolbar** (tinggi 36, gap 8): pencarian (fleksibel) · kategori (180) · status (160) · spacer · tombol **"+ Tambah Buku"** (primary, kanan). Semua kontrol seragam tinggi 36.
-- **Tabel** (`Dock=Fill`, card `r-lg`): kolom `Kode (96) | Judul Buku (Fill, min 220) | Penulis (200) | Kategori (120) | Tahun (80, rata kanan) | Status (120, badge) | Lokasi Rak (170, tanpa wrap)`. Header bg `primary-700` teks putih 12/600, tinggi 40; baris tinggi 44, zebra `neutral-50`, tanpa garis vertikal, hanya garis horizontal `neutral-200`. Scrollbar tipis; tidak boleh ada baris terpotong tanpa scroll.
-- **Aksi baris** (footer card, tinggi 56, padding 12 16, aktif hanya jika ada baris dipilih): `Edit Buku` (sekunder) · `Pinjamkan` (primary-outline, disabled jika Dipinjam) · `Kembalikan` (success-outline, disabled jika Tersedia) · spacer · `Hapus` (bahaya, kanan, konfirmasi). Tombol memakai ikon 16px + label, gap 8.
-
-### 4.5 Dialog Tambah / Edit Buku
-- Ukuran **520 × auto** (`AutoSize`, `StartPosition = CenterParent`, `FixedDialog`, tanpa tombol maximize), padding 24, latar putih.
-- Judul H3 "Tambah Buku Baru" (+ teks bantu 14 `neutral-500`: "Lengkapi data koleksi. Kolom bertanda * wajib diisi.").
-- Form 1 kolom (field 6 buah) atau 2 kolom untuk pasangan pendek (Kategori | Tahun Terbit). Urutan: Kode Buku*, Judul Buku*, Nama Penulis*, Lokasi Rak*, Kategori*, Tahun Terbit.
-- Per field: label 14/600 → 4 → input 36 → helper/error 12px (tinggi disediakan 16 agar layout tidak melompat). Placeholder pakai contoh ("BK-010", "Rak B-12, Lantai 1") — bukan di label.
-- Validasi saat simpan/blur: wajib terisi; kode unik (BK-###); tahun 4 digit antara 1900 dan tahun ini. Error inline (border merah + pesan), fokus pindah ke field pertama yang salah.
-- Footer: garis 1px `neutral-200`, jarak 24, tombol **rata kanan** `Batal` (sekunder) lalu `Simpan Buku` (primary), keduanya tinggi 36, gap 8, **margin kanan 0 dari padding dialog** (tidak menyentuh tepi). `AcceptButton` = Simpan, `CancelButton` = Batal.
-- Setelah sukses: tutup dialog, baris baru terpilih & scroll ke sana, toast sukses 3 detik "Buku berhasil disimpan".
-
-### 4.6 Layar lain (Peminjaman, Anggota, Laporan)
-Pakai pola Data Buku: ringkasan chip → toolbar 36 → tabel → footer aksi; dialog mengikuti 4.5. Jangan membuat gaya baru.
+- Kiri: breadcrumb overline, mis. `PERPUSTAKAAN / RUANG SISWA` atau `RUANG PETUGAS`.
+- Kanan: tanggal (`Rabu, 21 Oktober 2026`), tombol tema (kotak 40 radius 12, border 2), avatar bulat pink dengan inisial ("AP", "BR").
 
 ---
 
-## 5. Komponen: spesifikasi ringkas
+## 4. Komponen
 
-**Badge status** — pill tinggi 24, padding-x 10, teks 12/600, titik 6px di kiri. Tersedia (success), Dipinjam (warning), Terlambat (danger), Dikembalikan (success).
+### 4.1 Tombol
 
-**Toast** — kanan-bawah, lebar 320, card `r-lg`, border kiri 4px semantic, durasi 3 dtk, tidak mengambil fokus.
 
-**Empty state** — ikon 32px `neutral-500`, judul 14/600, helper 12 `neutral-500`, dipusatkan di card.
+| Varian  | Latar           | Teks       | Pemakaian                                           |
+| ------- | --------------- | ---------- | --------------------------------------------------- |
+| Primary | `accent-blue`   | putih, 600 | "Pinjam buku ini ↗", "Catat peminjaman ✓"           |
+| Success | `accent-mint`   | `ink`      | "Catat pengembalian ✓"                              |
+| Accent  | `accent-yellow` | `ink`      | "Lihat buku ↗", "Cari buku ↵", "Jelajahi katalog ↗" |
+| Outline | putih           | `ink`      | "Lihat detail buku ↗", "Reset pencarian"            |
 
-**Dialog konfirmasi** — judul "Hapus buku?", isi "BK-002 · Bumi Manusia akan dihapus permanen.", tombol `Batal` (default/fokus) + `Hapus` (danger fill).
+
+Spesifikasi: tinggi 40 (kecil) / 48 (utama, lebar penuh di kartu), radius 12–16, border 2, shadow 4 × 4. State:
+
+- **Hover**: sedikit lebih terang atau tetap, kursor tangan.
+- **Pressed**: tombol bergeser 3 px ke kanan-bawah, shadow mengecil dari 4 × 4 menjadi 1 × 1 (efek "ditekan masuk").
+- **Focus (keyboard)**: ring 2 px `accent-blue` dengan jarak 2 px di luar border (wajib; belum ada di desain, **ditambahkan**).
+- **Disabled**: latar abu `#E5E5E5`, teks `ink-muted`, tanpa shadow.
+- **Loading**: teks diganti spinner kecil, lebar tombol tetap.
+
+Label: kata kerja + objek, huruf kecil biasa, ikon di kanan (↗ untuk pindah halaman, ✓ untuk konfirmasi, ↵ untuk cari).
+
+### 4.2 Input dan pencarian
+
+- Tinggi 48, radius 12, border 2, latar putih (di form petugas: krem), ikon pencarian di kiri, ikon pemindai di kanan (form petugas).
+- Kolom pencarian besar (Beranda, Katalog): lebar penuh, shadow 4 × 4, tombol kuning "Cari buku ↵" di dalam sisi kanan.
+- Dropdown: ikon chevron, teks nilai terpilih ("Baik — lengkap dan layak baca", "Semua rak").
+- Input tanggal: ikon kalender di kiri.
+- Label field: Inter 12–14, 600, diberi nomor langkah di form petugas ("1. Cari siswa · nama atau NIS").
+- Teks bantu di bawah field: caption `ink-muted`.
+- State error (belum ada di desain, **ditambahkan**): border `#D93025`, pesan di bawah dengan ikon ⚠ + teks, bukan hanya warna.
+
+### 4.3 Kartu
+
+- Latar putih, border 2, radius 20, shadow 4 × 4, padding 24.
+- **Hover** (kartu buku di katalog): kartu naik 4 px, shadow 8 × 8, latar berubah kuning `accent-yellow`.
+- Varian berwarna: biru/mint/kuning/pink/lavender untuk kartu statistik, banner, dan kartu info.
+- **Kartu statistik**: angka besar dua digit (`02`, `18`) + label kecil. Warna per makna, lihat 5.1.
+
+### 4.4 Stiker status (pill)
+
+Pill dengan border 2, teks 12 / 600, titik/ikon bulat di kiri. Selalu **warna + teks + simbol**.
+
+
+| Stiker         | Latar    | Simbol       | Arti                             |
+| -------------- | -------- | ------------ | -------------------------------- |
+| Ready dipinjam | mint     | titik hijau  | Ada eksemplar tersedia           |
+| Lagi dipinjam  | pink     | titik merah  | Semua eksemplar sedang dipinjam  |
+| Telat nih      | kuning   | titik kuning | Lewat batas kembali              |
+| Sudah kembali  | mint     | ✓            | Transaksi selesai                |
+| Pinjam         | lavender | tanpa        | Jenis transaksi di tabel petugas |
+| Kembali        | mint     | tanpa        | Jenis transaksi di tabel petugas |
+
+
+### 4.5 Chip filter
+
+Pill tinggi ±32, border 2. Aktif: latar `ink`, teks putih ("Semua buku", "Sedang dipinjam (2)"). Tidak aktif: putih. Chip peringatan "Terlambat (1)" berlatar kuning. Dropdown kecil "Pilihan kami ⌄" berlatar lavender.
+
+### 4.6 Banner info
+
+Strip lebar penuh, radius 16, border 2, ikon di kiri, judul tebal + satu baris keterangan.
+
+
+| Warna    | Pemakaian                                                                  |
+| -------- | -------------------------------------------------------------------------- |
+| Kuning   | Peringatan/tips: "Duh, udah telat 3 hari nih…", "Nggak perlu muter-muter…" |
+| Mint     | Ajakan positif: "Mau balikin? Langsung ke meja petugas."                   |
+| Lavender | Identitas siswa                                                            |
+
+
+### 4.7 Tabel
+
+- Dibungkus kartu putih (border 2, radius 20, shadow 4 × 4).
+- Header: latar lavender, radius 12, teks overline 12 / 600 kapital.
+- Baris: tinggi ±76, dua baris teks per sel (utama 600 + sekunder 12 `ink-muted`), divider 1 px `#D9D9D9`.
+- Catatan kaki tabel: caption, mis. "4 transaksi terbaru dari 30 hari ini · Semua dicatat oleh Bu Rani".
+- Kolom Siswa: **Riwayat siswa** punya Buku/Transaksi, Dipinjam, Batas kembali, Dikembalikan, Status. **Riwayat petugas** punya Waktu/ID, Siswa, Buku/Eksemplar, Jenis, Batas/Kembali.
+
+### 4.8 Kartu buku
+
+Dua bentuk:
+
+- **Grid (Katalog)**: kotak cover krem (border 2, radius 16) → stiker status → judul (20, 700) → penulis → "Rak F-03 · B2 · 014" (600) → "3 dari 5 eksemplar tersedia" → tombol kuning "Lihat buku ↗" lebar penuh.
+- **Horizontal (Beranda, Pinjamanku)**: cover kecil 80–100 di kiri; kanan: stiker + judul + metadata; bawah: strip batas kembali.
+
+### 4.9 Kartu batas kembali
+
+Kotak berwarna di dalam kartu pinjaman: overline "BATAS KEMBALI" → tanggal besar (Space Grotesk 28–32) → keterangan. Kuning = sudah lewat ("Sudah lewat 3 hari. Yuk, balikin hari ini."). Mint = aman ("Masih 7 hari lagi. Selamat lanjut baca!").
+
+### 4.10 Notifikasi (toast)
+
+Kartu mint miring ±2°, ikon konfeti, tombol ✕ di kanan atas, judul "Yeay, berhasil dipinjam!", detail satu baris, tautan "Lihat Pinjamanku ↗". Tampil 5 detik, bisa ditutup manual. Posisi: kanan atas konten.
+
+### 4.11 Empty state
+
+Kartu lavender di dalam kartu putih: ikon kaca pembesar, judul "Yah, bukunya nggak ketemu 😭 Coba kata kunci lain yuk!", keterangan hasil ("Hasil untuk "naga di kantin" · 0 buku"), tombol outline "Reset pencarian".
+
+### 4.12 Paginasi
+
+Tombol bulat 32–40, border 2. Aktif: latar `ink`, teks putih. Panah kiri/kanan di ujung. Di bawah: "Status buku diperbarui setiap transaksi petugas."
 
 ---
 
-## 6. Ikon (Segoe Fluent Icons / fallback Segoe MDL2 Assets)
+## 5. Layar
 
-Set `Font = new Font("Segoe Fluent Icons", 20, GraphicsUnit.Pixel)`; jika font tidak ada, fallback `Segoe MDL2 Assets`. Kode berikut sama di keduanya; **verifikasi tiap glyph di Character Map** sebelum dipakai.
+### 5.1 Beranda siswa (terang &amp; gelap)
 
-| Fungsi | Glyph | Fungsi | Glyph |
-|---|---|---|---|
-| Pencarian | `\uE721` | Tambah | `\uE710` |
-| Edit | `\uE70F` | Hapus | `\uE74D` |
-| Simpan | `\uE74E` | Batal/Tutup | `\uE711` |
-| Sukses/Centang | `\uE8FB` | Pengguna | `\uE77B` |
-| Anggota | `\uE716` | Perpustakaan | `\uE8F1` |
-| Sinkron/Pinjam | `\uE895` | Peringatan | `\uE7BA` |
-| Lihat sandi | `\uE7B3` | Kalender | `\uE787` |
-| Keluar | `\uE7E8` | Beranda | `\uE80F` |
+1. **Hero** biru (lebar ±2/3): overline kuning "CERITA BARU NUNGGUIN LO ✦", "Halo, Alya! 👋", dua baris ajakan, garis zig-zag kuning, tombol kuning "Jelajahi katalog ↗". Kanan: tumpukan sampul buku miring + ikon kilau.
+2. **Kartu anggota** lavender (±1/3): avatar bulat, nama, "XI IPA 2 · NIS 11240", barcode, "Aktif · Tahun ajaran 2026/2027".
+3. **Kolom pencarian** besar.
+4. **Tiga kartu statistik**: `02` Dipinjam (mint) · `01` Terlambat (pink) · `12` Dikembalikan (kuning).
+5. **Lagi lo baca**: dua kartu pinjaman horizontal + strip status di bawah (kuning "Telat 3 hari", mint "Masih 7 hari").
+6. **Buat bacaan berikutnya**: tiga kartu buku (Ready dipinjam, judul, penulis, rak, "Lihat buku ↗").
+7. **Banner kuning** tips rak.
 
-Ikon dekoratif tidak memakai warna semantic kecuali menandakan makna.
+### 5.2 Katalog buku
+
+Judul "Cari bacaan lo." → kolom pencarian → chip kategori (Semua buku, Fiksi Indonesia, Fantasi, Pengembangan diri, Sejarah) → dua kolom:
+
+- Kiri (±220): kartu **Filter buku** (Kategori radio, Ketersediaan radio, Lokasi rak dropdown, tautan "Reset") + kartu kuning "Biar nggak nyasar" (F = Fiksi, N = Nonfiksi).
+- Kanan: "Koleksi pilihan", "Menampilkan 6 dari 5.240 buku", dropdown urutan, grid **3 kolom** kartu buku, paginasi.
+
+### 5.3 Detail buku
+
+Judul "Kenalan sama bukunya." + breadcrumb + tautan "← Kembali ke katalog".
+
+- Kiri: kartu lavender dengan sampul besar miring dan label miring "✦ MASUK DUNIA PARALEL"; di bawahnya kartu kuning "Petualangan dimulai dari rak F-03."
+- Kanan: chip kategori + ID buku → judul besar (Bumi) → penulis → penerbit · tahun · halaman → **kartu mint** (stiker "Ready dipinjam", "3 dari 5 tersedia", overline "LOKASI PASTINYA 📍", kode rak besar **F-03 · B2 · 014**, kotak putih "Kalau dipinjam hari ini: Kembali 28 Oktober 2026", tombol biru "Pinjam buku ini ↗", catatan konfirmasi petugas).
+- "Tentang buku ini" + chip tema (kuning, pink, lavender).
+- "Cek eksemplarnya": kartu putih dengan dua kotak, mint "3 siap dibawa pulang" (daftar kode) dan pink "2 lagi dipinjam" (daftar kode).
+- Banner kuning penutup.
+
+### 5.4 Pinjamanku
+
+Kartu identitas lavender (nama, kelas, NIS, pil "12 buku sudah kembali ✦") → banner peringatan kuning (jika ada telat) → tab chip (Sedang dipinjam (2) aktif · Riwayat (12) · Terlambat (1)) → "Masih bareng lo": dua kartu pinjaman (cover, stiker, judul, penulis, kode eksemplar + ID transaksi, tanggal pinjam, kartu batas kembali, lokasi pengembalian, tombol outline "Lihat detail buku ↗") → "Riwayat terbaru" tabel 3 baris + tautan "Lihat 12 catatan ↗" → banner mint "Mau balikin?".
+
+### 5.5 Meja sirkulasi (petugas)
+
+Judul "Meja sirkulasi" + subjudul "Cari siswa, cek buku, catat. Antrean jalan, riwayat aman."
+
+1. Tiga kartu statistik: `18` Pinjam hari ini (biru) · `12` Kembali hari ini (mint) · `03` Perlu dicek (kuning).
+2. Dua panel berdampingan:
+   - **Catat peminjaman** (putih): ikon biru → langkah 1 cari siswa (hasil: kartu lavender nama + NIS + kelas + status anggota + jumlah pinjaman aktif/terlambat) → langkah 2 cari buku (hasil: kartu krem + stiker ketersediaan) → langkah 3 tanggal pinjam + batas kembali → banner peringatan kuning bila siswa punya buku terlambat → tombol biru "Catat peminjaman ✓" → catatan kaki.
+   - **Catat pengembalian** (latar lavender muda): ikon mint → pencarian pinjaman (NIS/buku/kode) → kartu pinjaman (stiker "Telat nih", cover, data siswa, tanggal dipinjam/batas/diterima, strip kuning "Terlambat 3 hari · konfirmasi ke siswa sebelum menyimpan.") → dropdown "Kondisi buku saat diterima" → tombol mint "Catat pengembalian ✓".
+3. **Riwayat transaksi hari ini**: kolom pencarian + dropdown jenis + chip tanggal kuning, tabel 4 baris, catatan kaki.
+
+### 5.6 Etalase status
+
+Halaman referensi (bukan layar produksi): empty state, notifikasi berhasil, peringatan terlambat, kartu saat disorot (naik 4 px, shadow 4→8), tombol saat ditekan (geser 3 px, shadow 4→1), dan deretan tiga stiker status. Pakai sebagai acuan perilaku state.
 
 ---
 
-## 7. Catatan implementasi (WinForms)
+## 6. Interaksi dan gerak
 
-1. **Satu file token**: buat `Theme.cs` (static class) berisi `Colors`, `Spacing`, `Fonts`, `Radius`, `Sizes`. Tidak ada `Color.FromArgb(...)` atau angka ukuran literal di form lain.
-2. **Kontrol kustom** (satu kali, dipakai ulang): `RoundedPanel` (card/radius), `RoundedButton` (varian: Primary/Secondary/Danger/Ghost + state hover/pressed/disabled/focus), `RoundedTextBox` (ikon + border + state error), `StatusBadge`, `SidebarButton`, `StatCard`, `EmptyState`, `Toast`.
-3. **Rounded corners**: `GraphicsPath` + `Region`/`FillPath` dengan `SmoothingMode.AntiAlias`; atau pakai library (mis. Guna.UI2 / ReaLTaiizor) hanya bila tidak ingin membuat kontrol sendiri — jangan campur gaya dua library.
-4. **DataGridView**: `EnableHeadersVisualStyles = false`, `RowHeadersVisible = false`, `CellBorderStyle = SingleHorizontal`, `AllowUserToAddRows = false`, `SelectionMode = FullRowSelect`, `ReadOnly = true`, `AutoSizeColumnsMode = None` (kolom Judul `Fill`), `DefaultCellStyle.WrapMode = False`. Badge status digambar lewat event `CellPainting`.
-5. **Tidak ada posisi absolut** untuk teks yang panjangnya dinamis; gunakan `TableLayoutPanel` / `FlowLayoutPanel` / `Dock` / `Anchor`, `AutoSize = true`, `MaximumSize` untuk wrap.
-6. **Data**: jangan memuat UI di thread utama untuk query MySQL panjang; gunakan `async/await` + indikator memuat kecil.
-7. **Aksesibilitas**: setiap kontrol punya `AccessibleName`, `TabIndex` berurutan, fokus terlihat, tidak mengandalkan warna saja.
+
+| Interaksi         | Perilaku                                                | Durasi           |
+| ----------------- | ------------------------------------------------------- | ---------------- |
+| Hover kartu       | Naik 4 px, shadow 4 → 8, latar jadi kuning (kartu buku) | 150 ms, ease-out |
+| Tekan tombol      | Geser 3 px, shadow 4 → 1                                | 100 ms           |
+| Notifikasi muncul | Masuk dari kanan atas, sedikit miring                   | 250 ms           |
+| Ganti tema        | Transisi warna latar &amp; teks                         | 200 ms           |
+
+
+Hormati pengaturan "kurangi animasi" Windows: matikan transisi dan tampilkan state akhir langsung.
 
 ---
 
-## 8. Checklist sebelum selesai
+## 7. Konten dan nada bahasa
 
-- [ ] Tidak ada teks yang saling menimpa pada DPI 100%, 125%, 150%
-- [ ] Semua tinggi kontrol sejenis seragam (input/tombol = 36; login = 40/44)
-- [ ] Semua warna berasal dari token; teks memenuhi 4.5:1; border input ≥ 3:1
-- [ ] Hanya satu tombol primary per area; Hapus selalu dikonfirmasi
-- [ ] Setiap kontrol punya state hover, focus, pressed, disabled
-- [ ] Tabel tidak terpotong; scroll muncul bila perlu; kolom tidak membungkus
-- [ ] Empty state, error validasi, dan loading state ada
-- [ ] Dialog: tombol tidak menyentuh tepi; Enter/Esc berfungsi
-- [ ] Fungsi dan teks asli tidak berubah, kecuali yang tercantum di bagian 1
+**Siswa** (santai, "lo", sedikit emoji, kalimat pendek): "Halo, Alya!", "Yeay, berhasil dipinjam!", "Duh, udah telat 3 hari nih. Yuk balikin sebelum dendanya nambah", "Nggak perlu muter-muter."
+
+**Petugas** (netral, ringkas, tanpa emoji): "Catat peminjaman", "Satu transaksi, satu catatan rapi.", "Terlambat 3 hari · konfirmasi ke siswa sebelum menyimpan."
+
+Aturan:
+
+- Judul halaman huruf kecil biasa, akhiri titik bila bernada kalimat ("Kenalan sama bukunya.").
+- Tanggal: `21 Oktober 2026` (panjang) dan `21 Okt 2026` (tabel).
+- Kode rak: `F-03 · B2 · 014` (zona-rak · sisi+tingkat · nomor urut).
+- Kode eksemplar: `E-0142-01`; ID transaksi: `TR-2718`; ID buku: `BK-0142`.
+- Angka statistik dua digit ("02", "18").
+- Teks tombol: kata kerja + objek; maksimal tiga kata bila memungkinkan.
+
+---
+
+## 8. Aksesibilitas dan catatan implementasi C#
+
+### Aksesibilitas
+
+- Teks `ink` (`#111`) di atas semua warna aksen lulus kontras WCAG AA (≥ 4.5:1). **Teks putih di atas** `accent-blue` `#3B5BFF` perlu diverifikasi: jika &lt; 4.5:1 untuk teks kecil, gelapkan biru ke ±`#2F4BE0` atau pakai teks 14 px bold.
+- Tautan biru di atas krem: cek kontras; di mode gelap pakai mint.
+- Status selalu ada teks + simbol.
+- Navigasi keyboard: urutan Tab = sidebar → topbar → konten; Enter/Space mengaktifkan tombol; Esc menutup notifikasi/dropdown.
+- Target klik minimal 32 × 32 px (desktop), ideal 40+.
+- Fokus terlihat jelas (ring 2 px biru, kontras ≥ 3:1).
+
+### Pemetaan ke C#
+
+
+| Kebutuhan              | WPF                                                                                          | WinForms                                                                 |
+| ---------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Token warna &amp; font | `ResourceDictionary` (`Colors.xaml`, `Typography.xaml`)                                      | Kelas statis `Theme`                                                     |
+| Kartu + shadow keras   | `Border` + `Border` kedua di belakang (offset 4,4, tanpa blur)                               | Panel kustom dengan `OnPaint` (gambar persegi bayangan dulu, lalu kartu) |
+| Tombol tekan           | `ControlTemplate` + `Trigger` (`IsPressed` → `TranslateTransform` 3,3 dan shadow offset 1,1) | Kontrol turunan `Button` dengan state pressed di `OnPaint`               |
+| Stiker status          | `Border` `CornerRadius=999` + `Ellipse` + `TextBlock`                                        | Panel rounded + `Label`                                                  |
+| Mode gelap             | `DynamicResource` + ganti `ResourceDictionary` saat runtime                                  | Ganti objek `Theme` lalu `Invalidate()`                                  |
+| Font                   | Tanam Space Grotesk &amp; Inter sebagai resource aplikasi                                    | Muat lewat `PrivateFontCollection`                                       |
+
+
+Saran: **WPF** lebih mudah untuk desain ini (rounded corner, bayangan offset, tema dinamis, animasi hover). WinForms bisa, tapi hampir semua komponen harus digambar sendiri.
+
+### Responsivitas jendela
+
+- ≥ 1280: tata letak penuh seperti desain.
+- 1024–1279: grid katalog 2 kolom, kartu statistik tetap 3 kolom.
+- &lt; 1024: sidebar menciut jadi ikon (lebar 72), panel "Catat peminjaman/pengembalian" ditumpuk vertikal.
+
+---
+
+## 9. Yang belum ada di desain (disarankan ditambah)
+
+- State **error** dan **disabled** untuk input dan tombol.
+- Ring **fokus** keyboard.
+- **Loading/skeleton** untuk katalog dan tabel.
+- Dialog **konfirmasi** (mis. batal catat, keluar akun).
+- Tampilan **Siswa** dan **Laporan** petugas, **Profil** siswa, dan **Login**.
+- Format **denda** / konfirmasi keterlambatan (tersirat di desain, belum tampil sebagai komponen).
+
+
+---
+
+## 10. Implementasi di aplikasi (C# WinForms)
+
+Redesign mengikuti dokumen ini dan file Figma. Ringkasan pemetaannya:
+
+| Desain | Kode |
+| ------ | ---- |
+| Token warna terang/gelap | `Theme.Light` / `Theme.Dark` (record `Palette`), mode aktif di `Theme.Current`, ganti lewat `Theme.Toggle()` |
+| Garis 2 px, bayangan 4×4 (hover 8×8, ditekan 1×1), radius | `Theme.Metrics` |
+| Space Grotesk (judul) dan Inter (teks) | `Theme.Fonts.Display()` / `Body()`; dimuat dari `assets/fonts`, fallback Segoe UI |
+| Ukuran px Figma di layar berskala (125%, 150%) | `Theme.S(px)` mengalikan semua ukuran dengan skala DPI |
+| Kartu, tombol, input, stiker, stat tile, tabel, banner, toast, empty state | `Controls/` (`BrutalPanel`, `BrutalButton`, `BrutalTextBox`, `StatusSticker`, `StatTile`, `BrutalTable`, `InfoBanner`, `ToastCard`, `EmptyStateCard`, `BookCard`, `BookRow`) |
+| Sidebar melayang + topbar | `Forms/AppShell/Sidebar.cs`, `HeaderBar.cs` |
+| Menu per peran | `Pengguna.AmbilMenu()` dioverride `Siswa` dan `Pustakawan` (polimorfisme) |
+
+Layar per peran:
+
+- **Siswa:** Beranda · Katalog · Detail buku · Pinjamanku · Profil. Tombol "Pinjam buku ini" hanya menampilkan pesan ke meja petugas.
+- **Petugas:** Meja sirkulasi · Katalog (tambah/ubah/hapus buku) · Data siswa · Laporan.
+
+Poin di bagian 9 yang sekarang sudah ada: tombol nonaktif, ring fokus keyboard, pesan error di form, dialog konfirmasi hapus, layar Login, Profil, Data siswa, dan Laporan, serta toast denda saat pengembalian. Etalase komponen bisa dilihat dengan `PerpustakaanPelitaBangsa.exe --gallery`.

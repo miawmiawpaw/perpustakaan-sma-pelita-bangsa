@@ -4,7 +4,11 @@ Aplikasi desktop Windows Forms berbasis C# untuk mengelola katalog buku, peminja
 
 ## Fitur
 
-- Login dua peran: Pustakawan dan Siswa.
+- Tampilan mengikuti desain Figma "Pelita Pustaka" (neo-brutalism, mode terang dan gelap, menyesuaikan skala layar).
+- Login dua peran dengan menu berbeda (polimorfisme `Pengguna.AmbilMenu()`):
+  - Siswa: Beranda, Katalog, Pinjamanku, Profil.
+  - Petugas: Meja sirkulasi, Katalog, Data siswa, Laporan.
+- Data siswa (nama, NIS, kelas); peminjaman tercatat per NIS dengan batas kembali dan status terlambat.
 - Autentikasi username, password, dan role melalui tabel SQL Server `pengguna`.
 - Hash password PBKDF2-SHA256 dengan salt acak per akun.
 - CRUD katalog buku, pencarian, kategori, status ketersediaan, dan cover lokal.
@@ -40,11 +44,20 @@ Program.cs                   entry point dan self-check
 5. Buka dan jalankan `database/seed.sql`.
 6. Pastikan database `pbo_perpustakaan` berisi tabel `pengguna`, `buku`, dan `transaksi`.
 
-Aplikasi membuat akun demo saat tabel `pengguna` masih kosong:
+Aplikasi membuat akun demo yang belum ada saat start (password ter-hash PBKDF2):
 
 ```text
-Pustakawan: admin / admin
-Siswa:      siswa / siswa
+Petugas: admin / admin        Bu Rani
+Siswa:   siswa / siswa        Alya Putri, XI IPA 2, NIS 11240
+Siswa:   11261 / siswa        Bima Pratama, XI IPS 1
+Siswa:   11302 / siswa        Nadia Azzahra, X IPA 1
+Siswa:   11189 / siswa        Raka Saputra, XII IPA 1
+```
+
+Untuk mengembalikan data demo (buku, transaksi, akun) dengan tanggal yang dihitung dari hari ini, supaya status "Telat nih" dan "Masih 7 hari" muncul saat demo:
+
+```powershell
+dotnet run -- --reset-demo
 ```
 
 Connection string default:
@@ -76,6 +89,18 @@ dotnet run -- --test
 ```
 
 Self-check menguji serialisasi model, pemuatan service, koneksi SQL Server, login benar/salah, role salah, user tidak dikenal, proteksi hapus, dan kuota pinjaman.
+
+Unit test (model, aturan tanggal, data demo, service, tema, dan layar UI untuk kedua peran):
+
+```powershell
+dotnet test Tests/PerpustakaanPelitaBangsa.Tests
+```
+
+Etalase komponen UI (bandingkan dengan Figma "Etalase status antarmuka"):
+
+```powershell
+dotnet run -- --gallery
+```
 
 Tes database tidak tersedia:
 

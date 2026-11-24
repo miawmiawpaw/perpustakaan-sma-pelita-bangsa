@@ -2,6 +2,27 @@
 
 All notable project changes are recorded here. This project has no tagged releases yet.
 
+## 2026-11-25 — Figma redesign (Pelita Pustaka)
+
+### Changed
+
+- Rebuilt the whole UI to follow the Figma file "desain baru": floating sidebar, neo-brutalist cards with 2 px borders and hard shadows, light and dark mode, DPI-aware sizing.
+- Navigation per role from `Pengguna.AmbilMenu()`: students get Beranda, Katalog, Pinjamanku, Profil; staff get Meja sirkulasi, Katalog, Data siswa, Laporan.
+- `MainForm` is now a shell; each screen is a `UserControl` in `Forms/Views/`.
+- Borrowing is recorded per student NIS (`transaksi.nis_peminjam`); due date and lateness come from `Services/Peminjaman.cs`.
+- "Pinjam buku ini" for students only shows a "go to the desk" message; staff record loans.
+
+### Added
+
+- Student profile columns `pengguna.nama_lengkap`, `nis`, `kelas`, with automatic migration of existing databases.
+- `--reset-demo` writes date-relative demo data (Figma students) to SQL Server and the fallback files.
+- xUnit test project `Tests/PerpustakaanPelitaBangsa.Tests` (model, service, demo data, theme, UI screens).
+- Report chart now uses real loan counts instead of fixed numbers.
+
+### Removed
+
+- Old blue theme controls (`Controls/ThemeControls.cs`) and the pages Dasbor, Pencarian, Data Buku, Peminjaman, Anggota.
+
 ## 2026-11-22 — SQL Server Express migration
 
 ### Changed

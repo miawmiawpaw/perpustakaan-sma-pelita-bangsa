@@ -1,7 +1,7 @@
-TRX-001|BK-003|Negeri 5 Menara|Alya Putri|2026-10-25|2026-11-01|Dikembalikan|11240
-TRX-002|BK-004|Filosofi Teras|Alya Putri|2026-11-04|2026-11-11|Dikembalikan|11240
-TRX-003|BK-001|Laskar Pelangi|Alya Putri|2026-11-14|-|Dipinjam|11240
-TRX-004|BK-004|Filosofi Teras|Bima Pratama|2026-11-23|2026-11-24|Dikembalikan|11261
-TRX-005|BK-005|Hujan|Raka Saputra|2026-11-22|-|Dipinjam|11189
-TRX-006|BK-002|Bumi Manusia|Alya Putri|2026-11-24|-|Dipinjam|11240
-TRX-007|BK-003|Negeri 5 Menara|Nadia Azzahra|2026-11-24|-|Dipinjam|11302
+TRX-001|BK-003|Negeri 5 Menara|Alya Putri|2026-10-26|2026-11-02|Dikembalikan|11240
+TRX-002|BK-004|Filosofi Teras|Alya Putri|2026-11-05|2026-11-12|Dikembalikan|11240
+TRX-003|BK-001|Laskar Pelangi|Alya Putri|2026-11-15|-|Dipinjam|11240
+TRX-004|BK-004|Filosofi Teras|Bima Pratama|2026-11-24|2026-11-25|Dikembalikan|11261
+TRX-005|BK-005|Hujan|Raka Saputra|2026-11-23|-|Dipinjam|11189
+TRX-006|BK-002|Bumi Manusia|Alya Putri|2026-11-25|-|Dipinjam|11240
+TRX-007|BK-003|Negeri 5 Menara|Nadia Azzahra|2026-11-25|-|Dipinjam|11302
