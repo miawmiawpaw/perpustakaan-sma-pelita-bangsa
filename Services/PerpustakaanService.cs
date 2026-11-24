@@ -16,7 +16,10 @@ public class PerpustakaanService
 
     public List<Buku> DaftarBuku { get; private set; } = new();
     public List<Transaksi> DaftarTransaksi { get; private set; } = new();
-    public bool DatabaseAktif { get; private set; }
+    public bool DatabaseAktif { get; internal set; }
+
+    /// <summary>Penghapus baris buku di database (bisa diganti di test).</summary>
+    internal Action<string> HapusBukuDb { get; set; } = DatabaseHelper.HapusBuku;
     public string StatusKoneksiDatabase { get; private set; } = string.Empty;
     public List<ProfilPengguna> DaftarSiswa { get; private set; } = new();
     public bool DataSiswaTersedia => DaftarSiswa.Count > 0;
@@ -203,6 +206,12 @@ public class PerpustakaanService
             return (false, $"Buku '{buku.Judul}' sedang dipinjam. Kembalikan buku terlebih dahulu sebelum dihapus!");
 
         DaftarBuku.Remove(buku);
+        if (DatabaseAktif)
+        {
+            // SimpanSemua hanya upsert, jadi baris di database harus dihapus terpisah.
+            try { HapusBukuDb(buku.KodeBuku); }
+            catch { DatabaseAktif = false; }
+        }
         SimpanSemua();
         return (true, $"Buku '{buku.Judul}' berhasil dihapus.");
     }

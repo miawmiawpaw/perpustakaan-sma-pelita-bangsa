@@ -31,26 +31,16 @@ public static class DatabaseHelper
         Exec(conn, "IF COL_LENGTH('dbo.pengguna', 'kelas') IS NULL ALTER TABLE dbo.pengguna ADD kelas VARCHAR(20) NULL;");
         Exec(conn, "IF COL_LENGTH('dbo.transaksi', 'nis_peminjam') IS NULL ALTER TABLE dbo.transaksi ADD nis_peminjam VARCHAR(20) NULL;");
 
-        // Akun demo yang belum ada ditambahkan; profil akun demo lama dilengkapi tanpa mengubah password.
-        foreach (var (profil, password) in DemoData.Buat(DateTime.Today).Akun)
-        {
-            using var exists = new SqlCommand("SELECT COUNT(*) FROM pengguna WHERE username = @u;", conn);
-            exists.Parameters.AddWithValue("@u", profil.Username);
-            if (Convert.ToInt32(exists.ExecuteScalar()) == 0)
-            {
-                TambahAkun(conn, null, profil, password);
-                continue;
-            }
-            using var upd = new SqlCommand(@"UPDATE pengguna SET
-                    nama_lengkap = COALESCE(nama_lengkap, @n), nis = COALESCE(nis, @nis), kelas = COALESCE(kelas, @k)
-                WHERE username = @u;", conn);
-            upd.Parameters.AddWithValue("@u", profil.Username);
-            upd.Parameters.AddWithValue("@n", profil.NamaLengkap);
-            upd.Parameters.AddWithValue("@nis", NullIfEmpty(profil.Nis));
-            upd.Parameters.AddWithValue("@k", NullIfEmpty(profil.Kelas));
-            upd.ExecuteNonQuery();
-        }
+        // Akun demo hanya dibuat untuk database baru (tabel pengguna kosong); --reset-demo membuat ulang semuanya.
+        using var count = new SqlCommand("SELECT COUNT(*) FROM pengguna;", conn);
+        int jumlah = Convert.ToInt32(count.ExecuteScalar());
+        foreach (var (profil, password) in AkunDemoUntukSeed(jumlah, DemoData.Buat(DateTime.Today)))
+            TambahAkun(conn, null, profil, password);
     }
+
+    /// <summary>Akun demo yang perlu dibuat: semua bila tabel pengguna kosong, selain itu tidak ada.</summary>
+    public static List<(ProfilPengguna Profil, string Password)> AkunDemoUntukSeed(int jumlahPengguna, DemoData.Paket demo) =>
+        jumlahPengguna == 0 ? demo.Akun.ToList() : new();
 
     private static void Exec(SqlConnection conn, string sql, SqlTransaction? tx = null)
     {

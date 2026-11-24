@@ -15,10 +15,12 @@ public sealed class MemberCard : BrutalPanel
 
         var avatar = new Bulat(UiKit.Inisial(profil.NamaLengkap), p.Surface) { Location = new Point(Padding.Left, Padding.Top) };
         Controls.Add(avatar);
-        var nama = UiKit.Text(profil.NamaLengkap, Theme.Fonts.Display(20), p.OnAccent);
-        nama.Location = new Point(avatar.Right + S(12), Padding.Top - S(2));
+        int teksX = avatar.Right + S(12);
+        int teksW = width - Theme.Metrics.Shadow - S(20) - teksX;
+        var nama = UiKit.Line(profil.NamaLengkap, Theme.Fonts.Display(20), p.OnAccent, teksW);
+        nama.Location = new Point(teksX, Padding.Top - S(2));
         Controls.Add(nama);
-        var kelas = UiKit.Text($"{profil.Kelas} · NIS {profil.Nis}", Theme.Fonts.Body(12), p.OnAccent);
+        var kelas = UiKit.Line($"{profil.Kelas} · NIS {profil.Nis}", Theme.Fonts.Body(12), p.OnAccent, teksW);
         kelas.Location = new Point(nama.Left, nama.Bottom + S(2));
         Controls.Add(kelas);
 

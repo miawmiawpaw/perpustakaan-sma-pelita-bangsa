@@ -118,6 +118,11 @@ dotnet publish -c Release -r win-x64 --self-contained false -o publish/win-x64
 
 Jika path sumber mengandung spasi/apostrof dan publish gagal dengan `MSB3094`, jalankan publish dari path staging tanpa karakter tersebut. Folder `bin/`, `obj/`, dan `publish/` tidak disimpan di Git.
 
+## Batasan yang diketahui
+
+- Jika SQL Server mati **di tengah** sesi, perubahan berikutnya hanya tersimpan di `buku.txt`/`transaksi.txt` tanpa peringatan. Saat aplikasi dibuka lagi dengan SQL Server menyala, data dari database menimpa file cadangan, sehingga perubahan offline itu hilang.
+- Akun demo hanya dibuat otomatis jika tabel `pengguna` masih kosong. Untuk mengembalikan semua akun dan data demo, jalankan `--reset-demo`. Perintah ini **menghapus semua** buku, transaksi, dan pengguna di database tujuan.
+
 ## Data dan privasi
 
 Data pada file teks, database seed, dan screenshot adalah data contoh tugas. Jangan commit password, connection string berisi password, hash/salt produksi, atau data anggota nyata.

@@ -173,8 +173,8 @@ public class EmptyStateCard : BrutalPanel
         var icon = UiKit.Text(glyph, Theme.Fonts.Icon(30), Theme.Current.OnAccent);
         icon.UseCompatibleTextRendering = false;
         col.Add(icon);
-        col.Add(UiKit.Text(judul, Theme.Fonts.Display(22), Theme.Current.OnAccent, 520));
-        col.Add(UiKit.Text(helper, Theme.Fonts.Body(13), Theme.Current.OnAccent, 520));
+        col.Add(UiKit.Text(judul, Theme.Fonts.Display(22), Theme.Current.OnAccent, S(520)));
+        col.Add(UiKit.Text(helper, Theme.Fonts.Body(13), Theme.Current.OnAccent, S(520)));
         if (tombol != null && aksi != null)
         {
             var b = new BrutalButton { Text = tombol, Variant = BrutalVariant.White }.FitText();
@@ -201,8 +201,8 @@ public static class ToastCard
         int width = S(380);
         var card = new BrutalPanel { Fill = fill, Tag = "toast", Width = width, ContentPadding = new Padding(S(20), S(16), S(40), S(16)) };
         var col = UiKit.Stack(gap: S(8));
-        col.Add(UiKit.Text(judul, Theme.Fonts.Display(19), Theme.Current.OnAccent, width - 80));
-        col.Add(UiKit.Text(detail, Theme.Fonts.Body(12), Theme.Current.OnAccent, width - 80));
+        col.Add(UiKit.Text(judul, Theme.Fonts.Display(19), Theme.Current.OnAccent, width - S(80)));
+        col.Add(UiKit.Text(detail, Theme.Fonts.Body(12), Theme.Current.OnAccent, width - S(80)));
         card.Controls.Add(col);
         var close = UiKit.Link("✕", () => { host.Controls.Remove(card); card.Dispose(); }, Theme.Fonts.Body(16, bold: true));
         close.ForeColor = Theme.Current.OnAccent;

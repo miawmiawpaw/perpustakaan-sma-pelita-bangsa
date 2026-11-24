@@ -104,6 +104,8 @@ public class BrutalTable : BrutalPanel
     private static int HeaderH => S(40);
     private static int RowH => S(60);
 
+    internal IReadOnlyList<Control[]> Rows => _rows;
+
     public string? Footer { get; set; }
 
     public BrutalTable()
@@ -176,7 +178,7 @@ public class BrutalTable : BrutalPanel
             for (int c = 0; c < row.Length && c < widths.Length; c++)
             {
                 var cell = row[c];
-                if (cell is Label lb) { lb.AutoSize = false; lb.Width = widths[c] - S(8); lb.Height = (int)lb.Font.GetHeight() + S(4); }
+                Batasi(cell, widths[c] - S(12));
                 cell.Location = new Point(x, y + (RowH - cell.Height) / 2);
                 x += widths[c];
             }
@@ -184,6 +186,25 @@ public class BrutalTable : BrutalPanel
         }
         if (_rows.Count == 0) Controls[i].Location = new Point(x0, y + S(18));
         if (Footer != null) Controls[Controls.Count - 1].Location = new Point(Padding.Left, y + (_rows.Count == 0 ? RowH : 0) + S(12));
+    }
+
+    /// <summary>Label di dalam sel dibatasi lebar kolom: satu baris, elipsis bila terlalu panjang.</summary>
+    private static void Batasi(Control cell, int lebar)
+    {
+        lebar = Math.Max(S(24), lebar);
+        if (cell is Label l)
+        {
+            int pref = l.AutoSize ? l.PreferredWidth : l.Width;
+            l.AutoSize = false;
+            l.AutoEllipsis = true;
+            l.Size = new Size(Math.Min(pref, lebar), (int)Math.Ceiling(l.Font.GetHeight() * 1.25f));
+            return;
+        }
+        if (cell is FlowLayoutPanel f)
+        {
+            f.MaximumSize = new Size(lebar, 0);
+            foreach (Control c in f.Controls) Batasi(c, lebar);
+        }
     }
 
     protected override void OnPaint(PaintEventArgs e)

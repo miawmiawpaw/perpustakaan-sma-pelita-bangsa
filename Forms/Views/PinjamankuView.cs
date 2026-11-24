@@ -31,12 +31,6 @@ public sealed class PinjamankuView : AppView
         ic.UseCompatibleTextRendering = false;
         ic.Location = new Point(S(18), S(22));
         id.Controls.Add(ic);
-        var nm = UiKit.Text(profil.NamaLengkap, Theme.Fonts.Body(15, bold: true), p.OnAccent);
-        nm.Location = new Point(S(54), S(12));
-        id.Controls.Add(nm);
-        var det = UiKit.Text($"{profil.Kelas} · NIS {profil.Nis} · Anggota aktif", Theme.Fonts.Body(12), p.OnAccent);
-        det.Location = new Point(S(54), S(36));
-        id.Controls.Add(det);
         var chip = new BrutalButton
         {
             Text = $"{riwayat.Count} buku sudah kembali ✦", Variant = BrutalVariant.White, Flat = true,
@@ -44,6 +38,13 @@ public sealed class PinjamankuView : AppView
         }.FitText();
         chip.Location = new Point(width - Theme.Metrics.Shadow - S(18) - chip.Width, S(16));
         id.Controls.Add(chip);
+        int teksW = chip.Left - S(12) - S(54);
+        var nm = UiKit.Line(profil.NamaLengkap, Theme.Fonts.Body(15, bold: true), p.OnAccent, teksW);
+        nm.Location = new Point(S(54), S(12));
+        id.Controls.Add(nm);
+        var det = UiKit.Line($"{profil.Kelas} · NIS {profil.Nis} · Anggota aktif", Theme.Fonts.Body(12), p.OnAccent, teksW);
+        det.Location = new Point(S(54), S(36));
+        id.Controls.Add(det);
         col.Add(id);
 
         if (telat.Count > 0)

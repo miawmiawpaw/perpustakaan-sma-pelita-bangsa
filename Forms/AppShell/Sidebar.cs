@@ -62,9 +62,9 @@ public sealed class Sidebar : BrutalPanel
         // Blok akun
         var acc = UiKit.Stack(gap: S(10));
         acc.Add(UiKit.Text($"MASUK SEBAGAI {user.LabelPeran}", Theme.Fonts.Body(11), p.Muted));
-        acc.Add(UiKit.Text(user.NamaLengkap, Theme.Fonts.Body(14, bold: true), p.Ink));
+        acc.Add(UiKit.Line(user.NamaLengkap, Theme.Fonts.Body(14, bold: true), p.Ink, inner));
         string detail = user is Siswa s ? $"{s.Kelas} · NIS {s.Nis}" : "Pustakawan";
-        acc.Add(UiKit.Text(detail, Theme.Fonts.Body(12), p.Muted));
+        acc.Add(UiKit.Line(detail, Theme.Fonts.Body(12), p.Muted, inner));
         var logout = UiKit.Link("Keluar akun ↗", () => LogoutRequested?.Invoke(), Theme.Fonts.Body(12));
         logout.ForeColor = p.Muted;
         logout.AccessibleName = "Keluar akun";
