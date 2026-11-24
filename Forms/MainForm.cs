@@ -185,8 +185,17 @@ public sealed class MainForm : Form
     private AppView BuatView(string key) => key switch
     {
         "BERANDA" => new BerandaView(),
-        "KATALOG" => new KatalogView(),
-        "DETAIL" => new DetailBukuView(),
+        "KATALOG" => new KatalogView
+        {
+            TambahBuku = _session!.IsPetugas ? () => AksiBuku.Tambah(_session, this, () => Navigate("KATALOG")) : null,
+        },
+        "DETAIL" => new DetailBukuView
+        {
+            AksiPetugas = _session!.IsPetugas ? b => AksiBuku.Tombol(_session, this, b) : null,
+        },
+        "SIRKULASI" => new SirkulasiView(),
+        "SISWA" => new SiswaView(),
+        "LAPORAN" => new LaporanView(),
         "PINJAMANKU" => new PinjamankuView(),
         "PROFIL" => new ProfilView(),
         _ => new PlaceholderView(_session!.User.AmbilMenu().FirstOrDefault(m => m.Key == key)?.Label ?? "Detail buku"),
@@ -208,7 +217,8 @@ public sealed class MainForm : Form
         _page.ResumeLayout(true);
         PasangLebar();
         _workspace.AutoScrollPosition = Point.Empty;
-        ActiveControl = null; // supaya placeholder pencarian tetap terlihat
+        // Lepas fokus awal supaya placeholder pencarian tetap terlihat (setelah WinForms memilih kontrol pertama).
+        if (IsHandleCreated) BeginInvoke(() => ActiveControl = null); else ActiveControl = null;
     }
 
     private void GantiMode()

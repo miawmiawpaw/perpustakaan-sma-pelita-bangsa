@@ -42,7 +42,7 @@ public sealed class LoginView : UserControl
 
     private void BangunUlang()
     {
-        string u = _user?.Text ?? "", role = _role;
+        string u = _user.Text, role = _role; // _user selalu terisi: BangunForm dipanggil di konstruktor
         foreach (Control c in _card.Controls.Cast<Control>().ToList()) c.Dispose();
         BangunHero();
         BangunForm();

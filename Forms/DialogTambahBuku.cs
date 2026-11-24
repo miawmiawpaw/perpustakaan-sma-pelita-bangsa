@@ -1,171 +1,97 @@
+using static PerpustakaanPelitaBangsa.Theme;
+using PerpustakaanPelitaBangsa.Controls;
+using PerpustakaanPelitaBangsa.Helpers;
 using PerpustakaanPelitaBangsa.Models;
 
 namespace PerpustakaanPelitaBangsa.Forms;
 
-/// <summary>
-/// Dialog modal untuk Tambah dan Edit Buku.
-/// </summary>
-public class DialogTambahBuku : Form
+/// <summary>Dialog tambah/ubah buku (petugas). Field dan validasi sama seperti versi lama, gaya Figma.</summary>
+public sealed class DialogTambahBuku : BrutalDialog
 {
-    private readonly TextBox _txtKode = new();
-    private readonly TextBox _txtJudul = new();
-    private readonly TextBox _txtPenulis = new();
-    private readonly TextBox _txtLokasi = new();
-    private readonly ComboBox _cmbKategori = new();
-    private readonly TextBox _txtTahun = new();
-    private readonly Button _btnFoto = new();
-    private readonly Button _btnHapusFoto = new();
-    private readonly PictureBox _previewFoto = new();
-    private string _fotoPath = string.Empty;
-    private readonly Button _btnSimpan = new();
-    private readonly Button _btnBatal = new();
-    private readonly ErrorProvider _errors = new();
+    private readonly BrutalTextBox _kode, _judul, _penulis, _rak, _tahun;
+    private readonly ComboBox _kategori;
+    private readonly PictureBox _preview;
+    private string _fotoPath = "";
 
     public Buku? HasilBuku { get; private set; }
-    private readonly bool _isEdit;
 
-    public DialogTambahBuku(Buku? existing = null)
+    public DialogTambahBuku(Buku? existing = null, IEnumerable<string>? kategoriAda = null)
+        : base(existing == null ? "Tambah buku" : "Ubah data buku",
+               existing == null ? "Isi data buku baru. Kode buku harus unik." : $"Perbarui data {existing.KodeBuku}.")
     {
-        _isEdit = existing != null;
-        InitUI(existing);
-    }
+        var p = Theme.Current;
+        int half = (LebarIsi - S(16)) / 2;
 
-    private void InitUI(Buku? existing)
-    {
-        Text = _isEdit ? "Edit Informasi Buku" : "Tambah Koleksi Buku Baru";
-        ClientSize = new Size(520, 720);
-        MinimumSize = new Size(520, 720);
-        StartPosition = FormStartPosition.CenterParent;
-        FormBorderStyle = FormBorderStyle.FixedDialog;
-        MaximizeBox = false;
-        MinimizeBox = false;
-        AutoScroll = true;
-        AcceptButton = _btnSimpan;
-        CancelButton = _btnBatal;
-        BackColor = Theme.Colors.Neutral50;
-        Font = Theme.LegacyFonts.Body;
-
-        var panel = new Panel
+        BrutalTextBox Input(string label, string placeholder, int width, FlowLayoutPanel target, int gap = 12)
         {
-            Dock = DockStyle.Fill,
-            Padding = new Padding(28),
-            AutoScroll = true
-        };
-        Controls.Add(panel);
-
-        int y = 16;
-        var lblTitle = new Label
-        {
-            Text = _isEdit ? "Perbarui Data Koleksi" : "Form Tambah Buku Baru",
-            Font = Theme.LegacyFonts.H3,
-            ForeColor = Theme.Colors.Neutral900,
-            Location = new Point(24, y),
-            AutoSize = true
-        };
-        panel.Controls.Add(lblTitle);
-        y += 40;
-
-        void AddField(string labelText, Control ctrl, bool readOnly = false)
-        {
-            var lbl = new Label
-            {
-                Text = labelText,
-                Font = Theme.LegacyFonts.Label,
-                ForeColor = Theme.Colors.Neutral600,
-                Location = new Point(24, y),
-                AutoSize = true
-            };
-            panel.Controls.Add(lbl);
-            y += Theme.Spacing.S4;
-
-            ctrl.Location = new Point(24, y);
-            ctrl.Size = new Size(Math.Max(260, panel.ClientSize.Width - 48), Theme.Sizes.Input);
-            if (ctrl is TextBox tb)
-            {
-                tb.ReadOnly = readOnly;
-                tb.BorderStyle = BorderStyle.FixedSingle;
-            }
-            panel.Controls.Add(ctrl);
-            y += Theme.Spacing.S6;
+            var col = UiKit.Stack(gap: S(6));
+            col.Add(Label(label));
+            var tb = new BrutalTextBox(placeholder, null) { Width = width };
+            col.Add(tb);
+            target.Add(col, S(gap));
+            return tb;
         }
 
-        _cmbKategori.DropDownStyle = ComboBoxStyle.DropDownList;
-        _cmbKategori.Items.AddRange(new object[] { "Novel", "Pendidikan", "Sains", "Psikologi", "Sejarah", "Teknologi", "Umum" });
-        _cmbKategori.SelectedIndex = 0;
+        var row1 = UiKit.Stack(FlowDirection.LeftToRight, S(16));
+        _kode = Input("Kode buku", "BK-010", half, row1, 0);
+        _tahun = Input("Tahun terbit", "2026", half, row1, 16);
+        Isi.Add(row1, S(18));
+        _judul = Input("Judul", "Judul buku", LebarIsi, Isi);
+        _penulis = Input("Penulis", "Nama penulis", LebarIsi, Isi);
 
-        AddField("Kode Buku (Contoh: BK-010)", _txtKode, readOnly: _isEdit);
-        AddField("Judul Buku", _txtJudul);
-        AddField("Nama Penulis", _txtPenulis);
-        AddField("Lokasi Rak (Contoh: Rak B-12, Lantai 1)", _txtLokasi);
-        AddField("Kategori", _cmbKategori);
-        AddField("Tahun Terbit", _txtTahun);
-        var lblFoto = new Label { Text = "Foto Sampul (Opsional)", Font = Theme.LegacyFonts.Label, ForeColor = Theme.Colors.Neutral600, Location = new Point(24, y), AutoSize = true };
-        panel.Controls.Add(lblFoto);
-        y += Theme.Spacing.S4;
-        _previewFoto.Location = new Point(24, y);
-        _previewFoto.Size = new Size(80, 100);
-        _previewFoto.SizeMode = PictureBoxSizeMode.Zoom;
-        _previewFoto.BackColor = Theme.Colors.Neutral100;
-        panel.Controls.Add(_previewFoto);
-        _btnFoto.Text = "Pilih Foto";
-        _btnFoto.Location = new Point(116, y);
-        _btnFoto.Size = new Size(110, Theme.Sizes.Button);
-        _btnFoto.Click += (_, _) => PilihFoto();
-        panel.Controls.Add(_btnFoto);
-        _btnHapusFoto.Text = "Hapus Foto";
-        _btnHapusFoto.Location = new Point(234, y);
-        _btnHapusFoto.Size = new Size(110, Theme.Sizes.Button);
-        _btnHapusFoto.Click += (_, _) => { _fotoPath = string.Empty; _previewFoto.Image = null; };
-        panel.Controls.Add(_btnHapusFoto);
-        y += 116;
+        var row2 = UiKit.Stack(FlowDirection.LeftToRight, S(16));
+        _rak = Input("Lokasi rak", "F-03 · B2 · 014", half, row2, 0);
+        var kcol = UiKit.Stack(gap: S(6));
+        kcol.Add(Label("Kategori"));
+        _kategori = new ComboBox
+        {
+            DropDownStyle = ComboBoxStyle.DropDown,
+            FlatStyle = FlatStyle.Flat,
+            Font = Theme.Fonts.Body(14),
+            BackColor = p.Surface,
+            ForeColor = p.Ink,
+            Width = half - Theme.Metrics.Shadow,
+            AccessibleName = "Kategori",
+        };
+        var daftar = new[] { "Fiksi Indonesia", "Pengembangan diri", "Pendidikan", "Sains", "Sejarah", "Umum" }
+            .Concat(kategoriAda ?? Array.Empty<string>()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        _kategori.Items.AddRange(daftar);
+        _kategori.SelectedIndex = 0;
+        kcol.Add(_kategori, S(10));
+        row2.Add(kcol, S(16));
+        Isi.Add(row2, S(12));
+
+        // Sampul
+        Isi.Add(Label("Foto sampul (opsional)"), S(14));
+        var fotoRow = UiKit.Stack(FlowDirection.LeftToRight, S(16));
+        _preview = new PictureBox { Size = new Size(S(72), S(100)), SizeMode = PictureBoxSizeMode.Zoom, BorderStyle = BorderStyle.FixedSingle, BackColor = p.SurfaceWarm };
+        fotoRow.Add(_preview);
+        var pilih = new BrutalButton { Text = "Pilih foto", Glyph = "↗", Variant = BrutalVariant.White }.FitText();
+        pilih.Click += (_, _) => PilihFoto();
+        fotoRow.Add(pilih);
+        Isi.Add(fotoRow, S(6));
 
         if (existing != null)
         {
-            _txtKode.Text = existing.KodeBuku;
-            _txtJudul.Text = existing.Judul;
-            _txtPenulis.Text = existing.Penulis;
-            _txtLokasi.Text = existing.LokasiRak;
-            _txtTahun.Text = existing.Tahun;
-            int idx = _cmbKategori.Items.IndexOf(existing.Kategori);
-            _cmbKategori.SelectedIndex = idx >= 0 ? idx : 0;
-            _fotoPath = existing.FotoPath;
-            MuatPreviewFoto();
+            _kode.Text = existing.KodeBuku;
+            _kode.Inner.ReadOnly = true;
+            _judul.Text = existing.Judul;
+            _penulis.Text = existing.Penulis;
+            _rak.Text = existing.LokasiRak;
+            _tahun.Text = existing.Tahun;
+            _kategori.Text = existing.Kategori;
+            _fotoPath = existing.FotoPath ?? "";
+            _preview.Image = UiHelper.LoadCover(existing, _preview.Size);
         }
 
-        y += 10;
-        _btnSimpan.Text = _isEdit ? "Simpan Perubahan" : "Simpan Buku";
-        _btnSimpan.Location = new Point(Math.Max(24, panel.ClientSize.Width - 220), y);
-        _btnSimpan.Size = new Size(130, 36);
-        _btnSimpan.BackColor = Color.FromArgb(29, 59, 139);
-        _btnSimpan.ForeColor = Color.White;
-        _btnSimpan.FlatStyle = FlatStyle.Flat;
-        _btnSimpan.FlatAppearance.BorderSize = 0;
-        _btnSimpan.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
-        _btnSimpan.Click += BtnSimpan_Click;
-        panel.Controls.Add(_btnSimpan);
-
-        _btnBatal.Text = "Batal";
-        _btnBatal.Location = new Point(Math.Max(24, panel.ClientSize.Width - 80), y);
-        _btnBatal.Size = new Size(80, 36);
-        _btnBatal.BackColor = Color.FromArgb(226, 232, 240);
-        _btnBatal.ForeColor = Color.FromArgb(51, 65, 85);
-        _btnBatal.FlatStyle = FlatStyle.Flat;
-        _btnBatal.FlatAppearance.BorderSize = 0;
-        _btnBatal.Click += (s, e) => { DialogResult = DialogResult.Cancel; Close(); };
-        panel.Controls.Add(_btnBatal);
-        panel.Resize += (s, e) =>
-        {
-            int width = Math.Max(260, panel.ClientSize.Width - 48);
-            foreach (Control c in new Control[] { _txtKode, _txtJudul, _txtPenulis, _txtLokasi, _cmbKategori, _txtTahun })
-                c.Width = width;
-            _btnSimpan.Left = Math.Max(24, panel.ClientSize.Width - 220);
-            _btnBatal.Left = Math.Max(24, panel.ClientSize.Width - 80);
-        };
+        var simpan = Tombol(existing == null ? "Simpan buku" : "Simpan perubahan");
+        simpan.Click += (_, _) => Simpan();
+        AcceptButton = simpan;
     }
 
     private void PilihFoto()
     {
-        using var dlg = new OpenFileDialog { Filter = "Gambar|*.jpg;*.jpeg;*.png;*.bmp", Title = "Pilih Foto Sampul" };
+        using var dlg = new OpenFileDialog { Filter = "Gambar|*.jpg;*.jpeg;*.png;*.bmp", Title = "Pilih foto sampul" };
         if (dlg.ShowDialog(this) != DialogResult.OK) return;
         try
         {
@@ -175,58 +101,50 @@ public class DialogTambahBuku : Form
             string target = Path.Combine(folder, $"{Guid.NewGuid():N}{Path.GetExtension(dlg.FileName).ToLowerInvariant()}");
             File.Copy(dlg.FileName, target, true);
             _fotoPath = Path.Combine("book-covers", Path.GetFileName(target));
-            _previewFoto.Image = new Bitmap(image);
+            _preview.Image = new Bitmap(image);
+            HapusError();
         }
         catch
         {
-            MessageBox.Show(this, "File foto tidak dapat dibaca.", "Foto Buku", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            TampilkanError("File foto tidak dapat dibaca.");
         }
     }
 
-    private void MuatPreviewFoto()
+    private void Simpan()
     {
-        string path = Path.IsPathRooted(_fotoPath) ? _fotoPath : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, _fotoPath);
-        if (!File.Exists(path)) return;
-        using var image = Image.FromFile(path);
-        _previewFoto.Image = new Bitmap(image);
-    }
+        string kode = _kode.Text.Trim(), judul = _judul.Text.Trim(), penulis = _penulis.Text.Trim();
+        string rak = _rak.Text.Trim(), tahun = _tahun.Text.Trim();
+        string kategori = string.IsNullOrWhiteSpace(_kategori.Text) ? "Umum" : _kategori.Text.Trim();
 
-    private void BtnSimpan_Click(object? sender, EventArgs e)
-    {
-        string kode = _txtKode.Text.Trim();
-        string judul = _txtJudul.Text.Trim();
-        string penulis = _txtPenulis.Text.Trim();
-        string lokasi = _txtLokasi.Text.Trim();
-        string kategori = _cmbKategori.SelectedItem?.ToString() ?? "Umum";
-        string tahun = _txtTahun.Text.Trim();
-
-        _errors.Clear();
-        var required = new (Control Control, string Value, string Message)[]
+        foreach (var (tb, value, msg) in new[]
         {
-            (_txtKode, kode, "Kode buku wajib diisi."),
-            (_txtJudul, judul, "Judul buku wajib diisi."),
-            (_txtPenulis, penulis, "Nama penulis wajib diisi."),
-            (_txtLokasi, lokasi, "Lokasi rak wajib diisi.")
-        };
-        foreach (var item in required)
+            (_kode, kode, "Kode buku wajib diisi."),
+            (_judul, judul, "Judul buku wajib diisi."),
+            (_penulis, penulis, "Nama penulis wajib diisi."),
+            (_rak, rak, "Lokasi rak wajib diisi."),
+        })
         {
-            if (string.IsNullOrWhiteSpace(item.Value))
+            if (string.IsNullOrWhiteSpace(value))
             {
-                _errors.SetError(item.Control, item.Message);
-                item.Control.Focus();
+                TampilkanError(msg);
+                tb.Inner.Focus();
                 return;
             }
         }
-
-        if (!string.IsNullOrWhiteSpace(tahun) && (!int.TryParse(tahun, out int year) || year is < 1900 or > 2100))
+        if (kode.Contains('|') || judul.Contains('|') || penulis.Contains('|') || rak.Contains('|'))
         {
-            _errors.SetError(_txtTahun, "Tahun harus berupa 4 digit antara 1900 dan 2100.");
-            _txtTahun.Focus();
+            TampilkanError("Karakter | tidak boleh dipakai.");
             return;
         }
-
+        if (!string.IsNullOrWhiteSpace(tahun) && (!int.TryParse(tahun, out int year) || year is < 1900 or > 2100))
+        {
+            TampilkanError("Tahun harus berupa 4 digit antara 1900 dan 2100.");
+            _tahun.Inner.Focus();
+            return;
+        }
         if (string.IsNullOrWhiteSpace(tahun)) tahun = DateTime.Now.Year.ToString();
-        HasilBuku = new Buku(kode, judul, penulis, lokasi, true, kategori, tahun, _fotoPath);
+
+        HasilBuku = new Buku(kode, judul, penulis, rak, true, kategori, tahun, _fotoPath);
         DialogResult = DialogResult.OK;
         Close();
     }

@@ -8,14 +8,15 @@ namespace PerpustakaanPelitaBangsa.Controls;
 /// <summary>Kartu angka besar (Figma "02 Dipinjam").</summary>
 public class StatTile : BrutalPanel
 {
-    public StatTile(string angka, string label, Color fill)
+    public StatTile(string angka, string label, Color fill, Color? teks = null)
     {
         Fill = fill;
+        var warna = teks ?? Theme.Current.OnAccent;
         Height = S(100) + Shadow;
         ContentPadding = new Padding(S(18), S(14), S(18), S(14));
         var stack = UiKit.Stack(gap: S(6));
-        stack.Add(UiKit.Text(angka, Theme.Fonts.Display(34), Theme.Current.OnAccent));
-        stack.Add(UiKit.Text(label, Theme.Fonts.Body(13, bold: true), Theme.Current.OnAccent));
+        stack.Add(UiKit.Text(angka, Theme.Fonts.Display(34), warna));
+        stack.Add(UiKit.Text(label, Theme.Fonts.Body(13, bold: true), warna));
         stack.Location = new Point(Padding.Left, Padding.Top - S(2));
         Controls.Add(stack);
     }

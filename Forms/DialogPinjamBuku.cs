@@ -1,211 +1,130 @@
+using static PerpustakaanPelitaBangsa.Theme;
+using PerpustakaanPelitaBangsa.Controls;
 using PerpustakaanPelitaBangsa.Models;
 using PerpustakaanPelitaBangsa.Services;
 
 namespace PerpustakaanPelitaBangsa.Forms;
 
 /// <summary>
-/// Dialog modal untuk Transaksi Peminjaman Buku.
+/// Dialog pinjamkan buku (petugas): pilih siswa terdaftar lewat nama/NIS, lalu catat.
+/// Peminjaman hanya untuk siswa yang ada di tabel pengguna.
 /// </summary>
-public class DialogPinjamBuku : Form
+public sealed class DialogPinjamBuku : BrutalDialog
 {
-    private readonly ComboBox _cmbBuku = new();
-    private readonly TextBox _txtPeminjam = new();
-    private readonly Label _lblInfoBuku = new();
-    private readonly Label _lblInfoAturan = new();
-    private readonly Button _btnPinjam = new();
-    private readonly Button _btnBatal = new();
-
     private readonly PerpustakaanService _service;
-    private readonly List<Buku> _bukuTersedia;
+    private readonly Buku _buku;
+    private readonly BrutalTextBox _cari;
+    private readonly FlowLayoutPanel _hasil;
+    private ProfilPengguna? _siswa;
 
-    public string? SelectedKodeBuku { get; private set; }
-    public string? NamaPeminjam { get; private set; }
+    public Transaksi? HasilTransaksi { get; private set; }
 
-    public DialogPinjamBuku(PerpustakaanService service, string? preselectedKode = null, string? preselectedSiswa = null)
+    public DialogPinjamBuku(PerpustakaanService service, Buku buku)
+        : base("Pinjamkan buku", "Satu transaksi, satu catatan rapi.")
     {
         _service = service;
-        _bukuTersedia = service.DaftarBuku.Where(b => b.Tersedia).ToList();
-        InitUI(preselectedKode, preselectedSiswa);
+        _buku = buku;
+        var p = Theme.Current;
+        var hari = DateTime.Today;
+
+        Isi.Add(new BookRow(buku, StatusSticker.DariBuku(buku),
+            new[] { ($"{buku.Penulis} · {buku.KodeBuku}", LineStyle.Muted), ($"Rak {buku.LokasiRak}", LineStyle.Small) },
+            LebarIsi, coverSize: new Size(S(56), S(80))) { Fill = p.SurfaceWarm }, S(18));
+
+        Isi.Add(Label("Cari siswa · nama atau NIS"), S(18));
+        _cari = new BrutalTextBox("11240 atau Alya Putri", actionText: "Cari ↵") { Width = LebarIsi };
+        _cari.Submitted += (_, _) => TampilkanHasil();
+        Isi.Add(_cari, S(6));
+        _hasil = UiKit.Stack(gap: S(8));
+        Isi.Add(_hasil, S(8));
+
+        var tgl = UiKit.Stack(FlowDirection.LeftToRight, S(16));
+        int half = (LebarIsi - S(16)) / 2;
+        tgl.Add(Kotak("Tanggal pinjam", UiKit.FormatTanggal(hari), half));
+        tgl.Add(Kotak("Batas kembali", UiKit.FormatTanggal(Peminjaman.BatasKembali(hari)), half));
+        Isi.Add(tgl, S(16));
+
+        var ok = Tombol("Catat peminjaman");
+        ok.Click += (_, _) => Catat();
+
+        if (!service.DataSiswaTersedia)
+            Isi.Add(new InfoBanner("Data siswa butuh koneksi database. Nyalakan SQL Server lalu buka ulang aplikasi.", p.Pink, "!", flat: true).WithWidth(LebarIsi), S(10));
+        TampilkanHasil();
     }
 
-    private void InitUI(string? preselectedKode, string? preselectedSiswa)
+    private Control Kotak(string label, string isi, int width)
     {
-        Text = "Formulir Peminjaman Buku";
-        ClientSize = new Size(520, 460);
-        StartPosition = FormStartPosition.CenterParent;
-        FormBorderStyle = FormBorderStyle.FixedDialog;
-        MaximizeBox = false;
-        MinimizeBox = false;
-        AcceptButton = _btnPinjam;
-        CancelButton = _btnBatal;
-        BackColor = Theme.Colors.Neutral50;
-        Font = Theme.LegacyFonts.Body;
+        var col = UiKit.Stack(gap: S(6));
+        col.Add(Label(label));
+        var box = new BrutalPanel { Width = width, Height = S(52), ContentPadding = new Padding(S(14), S(14), S(14), S(10)) };
+        var t = UiKit.Text("📅  " + isi, Theme.Fonts.Body(13), Theme.Current.Ink);
+        t.Location = new Point(S(14), S(14));
+        box.Controls.Add(t);
+        col.Add(box);
+        return col;
+    }
 
-        var panel = new Panel
+    private void TampilkanHasil()
+    {
+        var p = Theme.Current;
+        _hasil.SuspendLayout();
+        foreach (Control c in _hasil.Controls.Cast<Control>().ToList()) c.Dispose();
+        if (_siswa != null)
         {
-            Dock = DockStyle.Fill,
-            Padding = new Padding(24)
-        };
-        Controls.Add(panel);
-
-        int y = 16;
-        var lblTitle = new Label
-        {
-            Text = "Catat Peminjaman Sirkulasi",
-            Font = new Font("Segoe UI", 13f, FontStyle.Bold),
-            ForeColor = Color.FromArgb(15, 23, 42),
-            Location = new Point(24, y),
-            AutoSize = true
-        };
-        panel.Controls.Add(lblTitle);
-        y += 40;
-
-        var lblBuku = new Label
-        {
-            Text = "Pilih Buku Koleksi (Tersedia)",
-            Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
-            ForeColor = Color.FromArgb(71, 85, 105),
-            Location = new Point(24, y),
-            AutoSize = true
-        };
-        panel.Controls.Add(lblBuku);
-        y += 20;
-
-        _cmbBuku.Location = new Point(24, y);
-        _cmbBuku.Size = new Size(435, Theme.Sizes.Input);
-        _cmbBuku.DropDownStyle = ComboBoxStyle.DropDownList;
-
-        foreach (var b in _bukuTersedia)
-        {
-            _cmbBuku.Items.Add($"[{b.KodeBuku}] {b.Judul} - {b.Penulis}");
-        }
-
-        if (_bukuTersedia.Count > 0)
-        {
-            int defaultIdx = 0;
-            if (!string.IsNullOrEmpty(preselectedKode))
+            int aktif = _service.HitungPinjamanAktifSiswa(_siswa);
+            int telat = _service.PinjamanSiswa(_siswa).Count(t => Peminjaman.HariTerlambat(t, DateTime.Today) > 0);
+            var kartu = new InfoBanner($"NIS {_siswa.Nis} · {_siswa.Kelas} · Anggota aktif\n{aktif} pinjaman aktif · {telat} terlambat",
+                p.Lavender, "👤", _siswa.NamaLengkap).WithWidth(LebarIsi);
+            _hasil.Add(kartu);
+            var ganti = UiKit.Link("Ganti siswa", () => { _siswa = null; TampilkanHasil(); });
+            _hasil.Add(ganti);
+            if (telat > 0)
             {
-                int match = _bukuTersedia.FindIndex(b => b.KodeBuku.Equals(preselectedKode, StringComparison.OrdinalIgnoreCase));
-                if (match >= 0) defaultIdx = match;
+                var t = _service.PinjamanSiswa(_siswa).First(x => Peminjaman.HariTerlambat(x, DateTime.Today) > 0);
+                _hasil.Add(new InfoBanner($"Ada {telat} buku terlambat. Ingatkan {_siswa.NamaLengkap.Split(' ')[0]} untuk mengembalikan {t.JudulBuku}.",
+                    p.Yellow, "ⓘ", flat: true).WithWidth(LebarIsi));
             }
-            _cmbBuku.SelectedIndex = defaultIdx;
+        }
+        else if (_cari.Text.Trim().Length > 0)
+        {
+            var hasil = _service.CariSiswa(_cari.Text).Take(5).ToList();
+            if (hasil.Count == 0)
+                _hasil.Add(UiKit.Text("Siswa tidak ditemukan. Cek lagi nama atau NIS-nya.", Theme.Fonts.Body(12), p.Muted));
+            foreach (var s in hasil)
+            {
+                var pilih = new BrutalButton
+                {
+                    Text = $"{s.NamaLengkap} · {s.Nis} · {s.Kelas}", Variant = BrutalVariant.White, Flat = true,
+                    ButtonHeight = S(40), Radius = S(12), Font = Theme.Fonts.Body(13, bold: true), Width = LebarIsi,
+                };
+                pilih.Height = S(44);
+                var siswa = s;
+                pilih.Click += (_, _) => { _siswa = siswa; HapusError(); TampilkanHasil(); };
+                _hasil.Add(pilih);
+            }
         }
         else
         {
-            _cmbBuku.Items.Add("-- Tidak ada buku yang tersedia di rak --");
-            _cmbBuku.SelectedIndex = 0;
-            _cmbBuku.Enabled = false;
+            _hasil.Add(UiKit.Text("Ketik nama atau NIS, lalu tekan Enter.", Theme.Fonts.Body(11), p.Muted));
         }
-
-        _cmbBuku.SelectedIndexChanged += (s, e) => UpdateInfoBuku();
-        panel.Controls.Add(_cmbBuku);
-        y += 36;
-
-        _lblInfoBuku.Location = new Point(24, y);
-        _lblInfoBuku.Size = new Size(435, 36);
-        _lblInfoBuku.ForeColor = Color.FromArgb(100, 116, 139);
-        _lblInfoBuku.Font = new Font("Segoe UI", 8.5f, FontStyle.Italic);
-        panel.Controls.Add(_lblInfoBuku);
-        UpdateInfoBuku();
-        y += 42;
-
-        var lblPeminjam = new Label
-        {
-            Text = "Nama Lengkap Siswa / Peminjam",
-            Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
-            ForeColor = Color.FromArgb(71, 85, 105),
-            Location = new Point(24, y),
-            AutoSize = true
-        };
-        panel.Controls.Add(lblPeminjam);
-        y += 20;
-
-        _txtPeminjam.Location = new Point(24, y);
-        _txtPeminjam.Size = new Size(435, Theme.Sizes.Input);
-        _txtPeminjam.BorderStyle = BorderStyle.FixedSingle;
-        _txtPeminjam.PlaceholderText = "Masukkan nama siswa/peminjam";
-        if (!string.IsNullOrWhiteSpace(preselectedSiswa))
-        {
-            _txtPeminjam.Text = preselectedSiswa;
-        }
-        panel.Controls.Add(_txtPeminjam);
-        y += 38;
-
-        _lblInfoAturan.Location = new Point(24, y);
-        _lblInfoAturan.Size = new Size(435, 60);
-        _lblInfoAturan.ForeColor = Theme.Colors.WarningText;
-        _lblInfoAturan.BackColor = Theme.Colors.WarningFill;
-        _lblInfoAturan.Padding = new Padding(Theme.Spacing.S2);
-        _lblInfoAturan.Font = new Font("Segoe UI", 8f, FontStyle.Regular);
-        _lblInfoAturan.AutoEllipsis = false;
-        _lblInfoAturan.Text = "Ketentuan: Maksimal 3 buku aktif per siswa. Batas masa pinjam 7 hari. Keterlambatan dikenakan denda Rp 1.000 / hari.";
-        panel.Controls.Add(_lblInfoAturan);
-        y += 70;
-
-        _btnPinjam.Text = "Proses Pinjam";
-        _btnPinjam.Location = new Point(235, y);
-        _btnPinjam.Size = new Size(130, 36);
-        _btnPinjam.BackColor = Color.FromArgb(29, 59, 139);
-        _btnPinjam.ForeColor = Color.White;
-        _btnPinjam.FlatStyle = FlatStyle.Flat;
-        _btnPinjam.FlatAppearance.BorderSize = 0;
-        _btnPinjam.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
-        _btnPinjam.Enabled = _bukuTersedia.Count > 0;
-        _btnPinjam.Click += BtnPinjam_Click;
-        panel.Controls.Add(_btnPinjam);
-
-        _btnBatal.Text = "Batal";
-        _btnBatal.Location = new Point(375, y);
-        _btnBatal.Size = new Size(84, 36);
-        _btnBatal.BackColor = Color.FromArgb(226, 232, 240);
-        _btnBatal.ForeColor = Color.FromArgb(51, 65, 85);
-        _btnBatal.FlatStyle = FlatStyle.Flat;
-        _btnBatal.FlatAppearance.BorderSize = 0;
-        _btnBatal.Click += (s, e) => { DialogResult = DialogResult.Cancel; Close(); };
-        panel.Controls.Add(_btnBatal);
-        _txtPeminjam.Focus();
+        _hasil.ResumeLayout(true);
+        if (IsHandleCreated) PasUkuran();
     }
 
-    private void UpdateInfoBuku()
+    private void Catat()
     {
-        if (_cmbBuku.SelectedIndex >= 0 && _cmbBuku.SelectedIndex < _bukuTersedia.Count)
+        if (_siswa == null)
         {
-            var b = _bukuTersedia[_cmbBuku.SelectedIndex];
-            _lblInfoBuku.Text = $"Lokasi: {b.LokasiRak} | Kategori: {b.Kategori} | Tahun: {b.Tahun}";
-        }
-        else
-        {
-            _lblInfoBuku.Text = string.Empty;
-        }
-    }
-
-    private void BtnPinjam_Click(object? sender, EventArgs e)
-    {
-        if (_cmbBuku.SelectedIndex < 0 || _cmbBuku.SelectedIndex >= _bukuTersedia.Count)
-        {
-            MessageBox.Show("Pilih buku yang ingin dipinjam.", "Validasi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            TampilkanError("Pilih siswa terdaftar dulu.");
             return;
         }
-
-        string peminjam = _txtPeminjam.Text.Trim();
-        if (string.IsNullOrWhiteSpace(peminjam))
-        {
-            MessageBox.Show("Nama siswa peminjam tidak boleh kosong.", "Validasi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            return;
-        }
-
-        var b = _bukuTersedia[_cmbBuku.SelectedIndex];
-        var siswa = _service.CariSiswa(peminjam).FirstOrDefault() ?? new ProfilPengguna(peminjam, "siswa", peminjam, "", "");
-        var res = _service.PinjamBuku(b.KodeBuku, siswa);
+        var res = _service.PinjamBuku(_buku.KodeBuku, _siswa);
         if (!res.Sukses)
         {
-            MessageBox.Show(res.Pesan, "Gagal Meminjam", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            TampilkanError(res.Pesan);
             return;
         }
-
-        SelectedKodeBuku = b.KodeBuku;
-        NamaPeminjam = peminjam;
-        MessageBox.Show(res.Pesan, "Peminjaman Berhasil", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        HasilTransaksi = res.Trx;
         DialogResult = DialogResult.OK;
         Close();
     }

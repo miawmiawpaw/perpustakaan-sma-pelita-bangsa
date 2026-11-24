@@ -1,0 +1,156 @@
+using PerpustakaanPelitaBangsa.Controls;
+using PerpustakaanPelitaBangsa.Forms.AppShell;
+using PerpustakaanPelitaBangsa.Forms.Views;
+
+namespace PerpustakaanPelitaBangsa.Tests;
+
+[Collection("ThemeStatic")]
+public class ViewTests
+{
+    private static readonly DateTime Hari = DateTime.Today;
+
+    private static void Sta(Action a)
+    {
+        Exception? ex = null;
+        var t = new Thread(() => { try { a(); } catch (Exception e) { ex = e; } });
+        t.SetApartmentState(ApartmentState.STA);
+        t.Start();
+        t.Join();
+        if (ex != null) throw new Exception("Gagal di thread UI", ex);
+    }
+
+    private static (AppSession Ctx, PerpustakaanService Svc) Sesi(string role, bool dbMati = false)
+    {
+        var demo = DemoData.Buat(Hari);
+        var siswa = dbMati ? new List<ProfilPengguna>() : demo.Akun.Select(a => a.Profil).Where(p => p.IsSiswa).ToList();
+        var svc = new PerpustakaanService(demo.Buku, demo.Transaksi, siswa);
+        var prof = demo.Akun.Select(a => a.Profil).First(p => role == "admin" ? p.Role == "admin" : p.Nis == "11240");
+        Pengguna user = role == "admin"
+            ? new Pustakawan(prof.Username, prof.NamaLengkap, svc.DaftarBuku, svc.DaftarTransaksi)
+            : new Siswa(prof.Username, prof.NamaLengkap, prof.Nis, prof.Kelas, svc.DaftarBuku, svc.DaftarTransaksi);
+        var host = new Panel { Size = new Size(1600, 1000) };
+        return (new AppSession(svc, user, prof, (_, _) => { }, () => { }, host), svc);
+    }
+
+    private static IEnumerable<Control> Semua(Control c) => c.Controls.Cast<Control>().SelectMany(x => new[] { x }.Concat(Semua(x)));
+
+    private static int KananAbsolut(Control c, Control akar)
+    {
+        int x = c.Right;
+        for (var p = c.Parent; p != null && p != akar; p = p.Parent) x += p.Left;
+        return x;
+    }
+
+    private static AppView Buat(string key, AppSession ctx, object? arg, int width)
+    {
+        AppView v = key switch
+        {
+            "BERANDA" => new BerandaView(), "KATALOG" => new KatalogView(), "DETAIL" => new DetailBukuView(),
+            "PINJAMANKU" => new PinjamankuView(), "PROFIL" => new ProfilView(), "SIRKULASI" => new SirkulasiView(),
+            "SISWA" => new SiswaView(), _ => new LaporanView(),
+        };
+        v.TargetWidth = width;
+        v.Tampilkan(ctx, arg);
+        return v;
+    }
+
+    [Theory]
+    [InlineData("siswa", "BERANDA"), InlineData("siswa", "KATALOG"), InlineData("siswa", "DETAIL"), InlineData("siswa", "PINJAMANKU"), InlineData("siswa", "PROFIL")]
+    [InlineData("admin", "SIRKULASI"), InlineData("admin", "KATALOG"), InlineData("admin", "DETAIL"), InlineData("admin", "SISWA"), InlineData("admin", "LAPORAN")]
+    public void Layar_TidakMelewatiLebar(string role, string key)
+    {
+        Sta(() =>
+        {
+            Theme.Scale = 1f;
+            foreach (int width in new[] { 700, 1400 })
+            {
+                var (ctx, svc) = Sesi(role);
+                object? arg = key == "DETAIL" ? svc.DaftarBuku.First(b => b.KodeBuku == "BK-007") : null;
+                using var v = Buat(key, ctx, arg, width);
+                var lewat = Semua(v).Where(c => c.Visible && KananAbsolut(c, v) > width + Theme.Metrics.ShadowHover + 2)
+                    .Select(c => $"{c.GetType().Name} '{c.Text}' kanan={KananAbsolut(c, v)}").ToList();
+                Assert.True(lewat.Count == 0, $"{key} @ {width}: " + string.Join("; ", lewat.Take(5)));
+            }
+        });
+    }
+
+    [Fact]
+    public void Sirkulasi_CatatPeminjaman_LewatUI()
+    {
+        Sta(() =>
+        {
+            Theme.Scale = 1f;
+            var (ctx, svc) = Sesi("admin");
+            int awal = svc.DaftarTransaksi.Count;
+            using var v = Buat("SIRKULASI", ctx, null, 1200);
+
+            BrutalTextBox Input(string placeholder) => Semua(v).OfType<BrutalTextBox>().Single(t => t.Inner.PlaceholderText == placeholder);
+            BrutalButton Tombol(string prefix) => Semua(v).OfType<BrutalButton>().First(b => b.Text.StartsWith(prefix));
+
+            var cariSiswa = Input("11240 — Alya Putri");
+            cariSiswa.Text = "bima";
+            cariSiswa.Submit();
+            Tombol("Bima Pratama ·").PerformClick();
+
+            var cariBuku = Input("Bumi / BK-002");
+            cariBuku.Text = "Pulang";
+            cariBuku.Submit();
+            Tombol("Pulang ·").PerformClick();
+
+            var catat = Tombol("Catat peminjaman");
+            Assert.True(catat.Enabled);
+            catat.PerformClick();
+
+            Assert.Equal(awal + 1, svc.DaftarTransaksi.Count);
+            var baru = svc.DaftarTransaksi.Last();
+            Assert.Equal("11261", baru.NisPeminjam);
+            Assert.Equal("BK-006", baru.KodeBuku);
+            Assert.False(svc.DaftarBuku.Single(b => b.KodeBuku == "BK-006").Tersedia);
+        });
+    }
+
+    [Fact]
+    public void Sirkulasi_CatatPengembalian_DendaTelat()
+    {
+        Sta(() =>
+        {
+            Theme.Scale = 1f;
+            var (ctx, svc) = Sesi("admin");
+            using var v = Buat("SIRKULASI", ctx, null, 1200);
+            Semua(v).OfType<BrutalButton>().First(b => b.Text.StartsWith("Laskar Pelangi · Alya Putri")).PerformClick();
+            Semua(v).OfType<BrutalButton>().First(b => b.Text == "Catat pengembalian").PerformClick();
+            var t = svc.DaftarTransaksi.Single(x => x.IdTransaksi == "TRX-003");
+            Assert.Contains("Denda", t.StatusPeminjaman);
+            Assert.True(svc.DaftarBuku.Single(b => b.KodeBuku == "BK-001").Tersedia);
+        });
+    }
+
+    [Fact]
+    public void Sirkulasi_DbMati_TampilPesan()
+    {
+        Sta(() =>
+        {
+            Theme.Scale = 1f;
+            var (ctx, _) = Sesi("admin", dbMati: true);
+            using var v = Buat("SIRKULASI", ctx, null, 1200);
+            Assert.Contains(Semua(v).OfType<Label>(), l => l.Text.Contains("Data siswa butuh koneksi database"));
+            using var s = Buat("SISWA", ctx, null, 1200);
+            Assert.Contains(Semua(s).OfType<Label>(), l => l.Text.Contains("Data siswa butuh koneksi database"));
+        });
+    }
+
+    [Fact]
+    public void Detail_SiswaTidakPunyaAksiTulis()
+    {
+        Sta(() =>
+        {
+            Theme.Scale = 1f;
+            var (ctx, svc) = Sesi("siswa");
+            int awal = svc.DaftarTransaksi.Count;
+            using var v = Buat("DETAIL", ctx, svc.DaftarBuku.First(b => b.KodeBuku == "BK-006"), 1200);
+            Assert.DoesNotContain(Semua(v).OfType<BrutalButton>(), b => b.Text is "Ubah" or "Hapus" or "Pinjamkan");
+            Semua(v).OfType<BrutalButton>().First(b => b.Text == "Pinjam buku ini").PerformClick();
+            Assert.Equal(awal, svc.DaftarTransaksi.Count);
+        });
+    }
+}

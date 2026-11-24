@@ -60,7 +60,11 @@ public class BrutalTextBox : BrutalPanel
         }
     }
 
+    /// <summary>Sama seperti menekan Enter.</summary>
+    public void Submit() => Submitted?.Invoke(this, EventArgs.Empty);
+
     public TextBox Inner => _box;
+    [System.Diagnostics.CodeAnalysis.AllowNull]
     public override string Text { get => _box.Text; set => _box.Text = value ?? ""; }
     public bool UseSystemPasswordChar { get => _box.UseSystemPasswordChar; set => _box.UseSystemPasswordChar = value; }
 

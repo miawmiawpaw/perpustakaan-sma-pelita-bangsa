@@ -39,6 +39,8 @@ public sealed class KatalogView : AppView
 
         // Chip kategori
         var chips = UiKit.Stack(FlowDirection.LeftToRight, S(10));
+        chips.WrapContents = true;
+        chips.MaximumSize = new Size(width, 0);
         chips.Add(Chip("Semua buku", _kategori == null, () => { _kategori = null; _halaman = 0; Rebuild(); }));
         foreach (var k in svc.DaftarKategori())
             chips.Add(Chip(k, k.Equals(_kategori, StringComparison.OrdinalIgnoreCase), () => { _kategori = k; _halaman = 0; Rebuild(); }));
