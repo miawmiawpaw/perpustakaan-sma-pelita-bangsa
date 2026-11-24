@@ -100,7 +100,7 @@ public class MainForm : Form
         ClientSize = new Size(1280, 800);
         MinimumSize = new Size(Theme.Sizes.MinWindowWidth, Theme.Sizes.MinWindowHeight);
         StartPosition = FormStartPosition.CenterScreen;
-        Font = Theme.Fonts.Body;
+        Font = Theme.LegacyFonts.Body;
         BackColor = Theme.Colors.Neutral50;
 
         KeyPreview = true;
@@ -163,7 +163,7 @@ public class MainForm : Form
         var lblHeroPill = new Label
         {
             Text = "SISTEM DIGITALISASI PUSTAKA MODERN",
-            Font = Theme.Fonts.Caption,
+            Font = Theme.LegacyFonts.Caption,
             ForeColor = Color.FromArgb(191, 219, 254),
             BackColor = C_PRIMARY,
             AutoSize = true,
@@ -175,7 +175,7 @@ public class MainForm : Form
         var lblHeroTitle = new Label
         {
             Text = "Kelola Koleksi Sirkulasi Buku Lebih Cepat",
-            Font = Theme.Fonts.H1,
+            Font = Theme.LegacyFonts.H1,
             ForeColor = Color.White,
             Location = new Point(48, 140),
             MaximumSize = new Size(440, 0),
@@ -186,7 +186,7 @@ public class MainForm : Form
         var lblHeroDesc = new Label
         {
             Text = "Aplikasi manajemen perpustakaan terpadu sekolah. Mendukung katalog otomatis, pelacakan peminjaman, proteksi kuota, serta perhitungan denda keterlambatan secara otomatis.",
-            Font = Theme.Fonts.Body,
+            Font = Theme.LegacyFonts.Body,
             ForeColor = Color.FromArgb(203, 213, 225),
             Location = new Point(48, 236),
             MaximumSize = new Size(440, 0),
@@ -620,7 +620,7 @@ public class MainForm : Form
                 Text = label,
                 Width = 192,
                 Height = Theme.Sizes.Button,
-                Font = Theme.Fonts.Label,
+                Font = Theme.LegacyFonts.Label,
                 ForeColor = Theme.Colors.Neutral900,
                 BackColor = Theme.Colors.Neutral0,
                 TextAlign = ContentAlignment.MiddleLeft,
@@ -890,7 +890,7 @@ public class MainForm : Form
         _txtSearchBuku = new TextBox
         {
             Size = new Size(240, Theme.Sizes.Input),
-            Font = Theme.Fonts.Body,
+            Font = Theme.LegacyFonts.Body,
             PlaceholderText = "Cari judul atau penulis...",
             Margin = new Padding(0, 0, Theme.Spacing.S2, Theme.Spacing.S2)
         };
@@ -929,7 +929,7 @@ public class MainForm : Form
             BackColor = C_PRIMARY,
             ForeColor = Color.White,
             FlatStyle = FlatStyle.Flat,
-            Font = Theme.Fonts.Label,
+            Font = Theme.LegacyFonts.Label,
             Cursor = Cursors.Hand,
             Margin = new Padding(0, 0, 0, Theme.Spacing.S2)
         };
@@ -1207,7 +1207,7 @@ public class MainForm : Form
         _txtCariBesar = new TextBox
         {
             Size = new Size(450, Theme.Sizes.Input),
-            Font = Theme.Fonts.Body,
+            Font = Theme.LegacyFonts.Body,
             PlaceholderText = "Cari judul, pengarang, topik, atau kode...",
             Margin = new Padding(0, 0, Theme.Spacing.S2, Theme.Spacing.S2)
         };
@@ -1218,7 +1218,7 @@ public class MainForm : Form
         _cmbKategoriCari = new ComboBox
         {
             Size = new Size(200, Theme.Sizes.Input),
-            Font = Theme.Fonts.Body,
+            Font = Theme.LegacyFonts.Body,
             DropDownStyle = ComboBoxStyle.DropDownList,
             Margin = new Padding(0, 0, Theme.Spacing.S2, Theme.Spacing.S2)
         };
@@ -1490,7 +1490,7 @@ public class MainForm : Form
         using var brush = new SolidBrush(fill);
         using var path = RoundedPanel.CreatePath(badge, Theme.Radius.Small);
         e.Graphics!.FillPath(brush, path);
-        TextRenderer.DrawText(e.Graphics, status, Theme.Fonts.Caption, badge, text, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+        TextRenderer.DrawText(e.Graphics, status, Theme.LegacyFonts.Caption, badge, text, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         e.Handled = true;
     }
 

@@ -20,7 +20,7 @@ public sealed class UiGallery : Form
         };
         Controls.Add(flow);
 
-        var title = new Label { Text = "Shared UI controls", AutoSize = true, Font = Theme.Fonts.H2, ForeColor = Theme.Colors.Neutral900 };
+        var title = new Label { Text = "Shared UI controls", AutoSize = true, Font = Theme.LegacyFonts.H2, ForeColor = Theme.Colors.Neutral900 };
         flow.Controls.Add(title);
         flow.Controls.Add(new RoundedButton { Text = "Primary", Width = 180, Variant = ButtonVariant.Primary });
         flow.Controls.Add(new RoundedButton { Text = "Secondary", Width = 180, Variant = ButtonVariant.Secondary, ForeColor = Theme.Colors.Neutral900 });

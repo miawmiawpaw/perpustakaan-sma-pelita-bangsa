@@ -39,7 +39,7 @@ public class DialogPinjamBuku : Form
         AcceptButton = _btnPinjam;
         CancelButton = _btnBatal;
         BackColor = Theme.Colors.Neutral50;
-        Font = Theme.Fonts.Body;
+        Font = Theme.LegacyFonts.Body;
 
         var panel = new Panel
         {

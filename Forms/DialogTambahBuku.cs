@@ -43,7 +43,7 @@ public class DialogTambahBuku : Form
         AcceptButton = _btnSimpan;
         CancelButton = _btnBatal;
         BackColor = Theme.Colors.Neutral50;
-        Font = Theme.Fonts.Body;
+        Font = Theme.LegacyFonts.Body;
 
         var panel = new Panel
         {
@@ -57,7 +57,7 @@ public class DialogTambahBuku : Form
         var lblTitle = new Label
         {
             Text = _isEdit ? "Perbarui Data Koleksi" : "Form Tambah Buku Baru",
-            Font = Theme.Fonts.H3,
+            Font = Theme.LegacyFonts.H3,
             ForeColor = Theme.Colors.Neutral900,
             Location = new Point(24, y),
             AutoSize = true
@@ -70,7 +70,7 @@ public class DialogTambahBuku : Form
             var lbl = new Label
             {
                 Text = labelText,
-                Font = Theme.Fonts.Label,
+                Font = Theme.LegacyFonts.Label,
                 ForeColor = Theme.Colors.Neutral600,
                 Location = new Point(24, y),
                 AutoSize = true
@@ -99,7 +99,7 @@ public class DialogTambahBuku : Form
         AddField("Lokasi Rak (Contoh: Rak B-12, Lantai 1)", _txtLokasi);
         AddField("Kategori", _cmbKategori);
         AddField("Tahun Terbit", _txtTahun);
-        var lblFoto = new Label { Text = "Foto Sampul (Opsional)", Font = Theme.Fonts.Label, ForeColor = Theme.Colors.Neutral600, Location = new Point(24, y), AutoSize = true };
+        var lblFoto = new Label { Text = "Foto Sampul (Opsional)", Font = Theme.LegacyFonts.Label, ForeColor = Theme.Colors.Neutral600, Location = new Point(24, y), AutoSize = true };
         panel.Controls.Add(lblFoto);
         y += Theme.Spacing.S4;
         _previewFoto.Location = new Point(24, y);

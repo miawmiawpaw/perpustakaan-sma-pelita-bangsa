@@ -61,7 +61,7 @@ public class RoundedButton : Button
     {
         FlatStyle = FlatStyle.Flat;
         FlatAppearance.BorderSize = 0;
-        Font = Theme.Fonts.Label;
+        Font = Theme.LegacyFonts.Label;
         Height = Theme.Sizes.Button;
         Cursor = Cursors.Hand;
         MouseEnter += (_, _) => { _hover = true; Invalidate(); };
@@ -125,7 +125,7 @@ public class RoundedTextBox : UserControl
         Height = Theme.Sizes.Input;
         Padding = new Padding(Theme.Spacing.S2, Theme.Spacing.S2, Theme.Spacing.S2, Theme.Spacing.S2);
         BackColor = Theme.Colors.Neutral0;
-        _input.Font = Theme.Fonts.Body;
+        _input.Font = Theme.LegacyFonts.Body;
         _input.ForeColor = Theme.Colors.Neutral900;
         _input.BackColor = Theme.Colors.Neutral0;
         Controls.Add(_input);
@@ -159,7 +159,7 @@ public class StatusBadge : Label
         AutoSize = false;
         Height = 24;
         Padding = new Padding(Theme.Spacing.S2, 0, Theme.Spacing.S2, 0);
-        Font = Theme.Fonts.Caption;
+        Font = Theme.LegacyFonts.Caption;
         TextAlign = ContentAlignment.MiddleCenter;
     }
 
@@ -195,8 +195,8 @@ public class StatCard : RoundedPanel
         var layout = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 2, ColumnCount = 1 };
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, Theme.Spacing.S6));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        layout.Controls.Add(new Label { Text = title, Dock = DockStyle.Fill, Font = Theme.Fonts.Caption, ForeColor = Theme.Colors.Neutral600 }, 0, 0);
-        layout.Controls.Add(new Label { Text = value, Dock = DockStyle.Fill, Font = Theme.Fonts.H1, ForeColor = Theme.Colors.Primary700 }, 0, 1);
+        layout.Controls.Add(new Label { Text = title, Dock = DockStyle.Fill, Font = Theme.LegacyFonts.Caption, ForeColor = Theme.Colors.Neutral600 }, 0, 0);
+        layout.Controls.Add(new Label { Text = value, Dock = DockStyle.Fill, Font = Theme.LegacyFonts.H1, ForeColor = Theme.Colors.Primary700 }, 0, 1);
         Controls.Add(layout);
     }
 }
@@ -206,8 +206,8 @@ public class EmptyState : RoundedPanel
     public EmptyState(string title, string helper)
     {
         var flow = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = false, Padding = new Padding(Theme.Spacing.S5) };
-        flow.Controls.Add(new Label { Text = title, AutoSize = true, Font = Theme.Fonts.Label, ForeColor = Theme.Colors.Neutral900 });
-        flow.Controls.Add(new Label { Text = helper, AutoSize = true, Font = Theme.Fonts.Caption, ForeColor = Theme.Colors.Neutral500 });
+        flow.Controls.Add(new Label { Text = title, AutoSize = true, Font = Theme.LegacyFonts.Label, ForeColor = Theme.Colors.Neutral900 });
+        flow.Controls.Add(new Label { Text = helper, AutoSize = true, Font = Theme.LegacyFonts.Caption, ForeColor = Theme.Colors.Neutral500 });
         Controls.Add(flow);
     }
 }
@@ -218,6 +218,6 @@ public class Toast : RoundedPanel
     {
         Height = Theme.Spacing.S7;
         Padding = new Padding(Theme.Spacing.S4);
-        Controls.Add(new Label { Text = message, Dock = DockStyle.Fill, Font = Theme.Fonts.Body, ForeColor = Theme.Colors.Neutral900 });
+        Controls.Add(new Label { Text = message, Dock = DockStyle.Fill, Font = Theme.LegacyFonts.Body, ForeColor = Theme.Colors.Neutral900 });
     }
 }
