@@ -405,9 +405,10 @@ public class MainForm : Form
                 return;
             }
 
-            _currentUser = auth.Role == "admin"
-                ? new Pustakawan(u, u, _service.DaftarBuku, _service.DaftarTransaksi)
-                : new Siswa(u, u, "", "", _service.DaftarBuku, _service.DaftarTransaksi);
+            var prof = auth.Profil!;
+            _currentUser = prof.Role == "admin"
+                ? new Pustakawan(prof.Username, prof.NamaLengkap, _service.DaftarBuku, _service.DaftarTransaksi)
+                : new Siswa(prof.Username, prof.NamaLengkap, prof.Nis, prof.Kelas, _service.DaftarBuku, _service.DaftarTransaksi);
 
             SetupSetelahLogin();
             TampilkanAplikasi();

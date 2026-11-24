@@ -48,35 +48,17 @@ public class PerpustakaanService
 
     public void InisialisasiDataAwalJikaPerlu()
     {
-        if (!File.Exists(_fileBukuPath))
-        {
-            var defaultBuku = new List<Buku>
-            {
-                new("BK-001", "Laskar Pelangi", "Andrea Hirata", "Rak B-12, Lantai 1", true, "Novel", "2005"),
-                new("BK-002", "Bumi Manusia", "Pramoedya Ananta Toer", "Rak B-14, Lantai 1", false, "Novel", "1980"),
-                new("BK-003", "Negeri 5 Menara", "Ahmad Fuadi", "Rak B-12, Lantai 1", true, "Novel", "2009"),
-                new("BK-004", "Filosofi Teras", "Henry Manampiring", "Rak C-03, Lantai 1", true, "Psikologi", "2018"),
-                new("BK-005", "Hujan", "Tere Liye", "Rak B-15, Lantai 1", false, "Novel", "2016"),
-                new("BK-006", "Pulang", "Tere Liye", "Rak B-15, Lantai 1", true, "Novel", "2015"),
-                new("BK-007", "Algoritma dan Pemrograman Java", "Rinaldi Munir", "Rak B-01, Lantai 1", true, "Pendidikan", "2020"),
-                new("BK-008", "Fisika Dasar SMA Kelas XII", "Marthen Kanginan", "Rak C-02, Lantai 1", true, "Sains", "2019"),
-                new("BK-009", "Sejarah Indonesia Modern", "M.C. Ricklefs", "Rak D-01, Lantai 1", true, "Sejarah", "2008")
-            };
-            SimpanDaftarBuku(defaultBuku, _fileBukuPath);
-        }
+        if (File.Exists(_fileBukuPath) && File.Exists(_fileTransaksiPath)) return;
+        var demo = DemoData.Buat(DateTime.Today);
+        if (!File.Exists(_fileBukuPath)) SimpanDaftarBuku(demo.Buku, _fileBukuPath);
+        if (!File.Exists(_fileTransaksiPath)) SimpanDaftarTransaksi(demo.Transaksi, _fileTransaksiPath);
+    }
 
-        if (!File.Exists(_fileTransaksiPath))
-        {
-            var defaultTrx = new List<Transaksi>
-            {
-                new("TRX-001", "BK-002", "Bumi Manusia", "Dimas Saputra", "2026-10-12", "-", "Dipinjam"),
-                new("TRX-002", "BK-005", "Hujan", "Rizky Pratama", "2026-10-21", "-", "Dipinjam"),
-                new("TRX-003", "BK-001", "Laskar Pelangi", "Nadia Putri", "2026-10-10", "2026-10-17", "Dikembalikan"),
-                new("TRX-004", "BK-003", "Negeri 5 Menara", "Ahmad Fadlan", "2026-10-11", "2026-10-16", "Dikembalikan"),
-                new("TRX-005", "BK-006", "Pulang", "Siti Nurhaliza", "2026-10-05", "2026-10-15", "Dikembalikan (Denda: Rp 3.000)")
-            };
-            SimpanDaftarTransaksi(defaultTrx, _fileTransaksiPath);
-        }
+    /// <summary>Menulis paket demo ke buku.txt dan transaksi.txt (dipakai --reset-demo).</summary>
+    public static void TulisDemoKeFile(DemoData.Paket demo)
+    {
+        SimpanDaftarBuku(demo.Buku, ResolveFilePath(FileBukuName));
+        SimpanDaftarTransaksi(demo.Transaksi, ResolveFilePath(FileTransaksiName));
     }
 
     public void MuatData()

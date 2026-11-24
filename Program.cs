@@ -16,6 +16,11 @@ static class Program
             Application.Run(new UiGallery());
             return;
         }
+        if (args.Length > 0 && args[0] == "--reset-demo")
+        {
+            ResetDemo();
+            return;
+        }
         if (args.Length > 0 && args[0] == "--test")
         {
             RunSelfCheck();
@@ -25,6 +30,22 @@ static class Program
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         ApplicationConfiguration.Initialize();
         Application.Run(new MainForm());
+    }
+
+    private static void ResetDemo()
+    {
+        var demo = DemoData.Buat(DateTime.Today);
+        PerpustakaanService.TulisDemoKeFile(demo);
+        Console.WriteLine($"[DEMO] buku.txt & transaksi.txt ditulis ({demo.Buku.Count} buku, {demo.Transaksi.Count} transaksi).");
+        try
+        {
+            DatabaseHelper.ResetDemo(demo);
+            Console.WriteLine($"[DEMO] SQL Server direset ({demo.Akun.Count} akun).");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[DEMO] SQL Server dilewati: {ex.Message}");
+        }
     }
 
     // ponytail: throwaway self-check for business rules validation
@@ -61,7 +82,7 @@ static class Program
         {
             var adminAuth = DatabaseHelper.Autentikasi("admin", "admin", "admin");
             var siswaAuth = DatabaseHelper.Autentikasi("siswa", "siswa", "siswa");
-            if (!adminAuth.Sukses || adminAuth.Role != "admin" || !siswaAuth.Sukses || siswaAuth.Role != "siswa")
+            if (!adminAuth.Sukses || adminAuth.Profil?.Role != "admin" || !siswaAuth.Sukses || siswaAuth.Profil?.Role != "siswa" || siswaAuth.Profil?.Nis != "11240")
                 throw new Exception("SQL Server rejected valid demo credentials!");
             Console.WriteLine("  ✓ SQL Server valid/invalid password/role checks OK");
         }
@@ -86,8 +107,8 @@ static class Program
         }
 
         // 5. Max Kuota Pinjam (Maksimal 3)
-        int aktif = svc.HitungPinjamanAktifSiswa("Dimas Saputra");
-        Console.WriteLine($"  ✓ Hitung pinjaman aktif OK (Dimas Saputra: {aktif} buku)");
+        int aktif = svc.HitungPinjamanAktifSiswa("Alya Putri");
+        Console.WriteLine($"  ✓ Hitung pinjaman aktif OK (Alya Putri: {aktif} buku)");
 
         Console.WriteLine("[TEST SUKSES] Semua verifikasi logika bisnis lolos 100%.");
     }

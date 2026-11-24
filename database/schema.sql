@@ -31,6 +31,7 @@ BEGIN
         tanggal_pinjam VARCHAR(20) NOT NULL,
         tanggal_kembali VARCHAR(20) NULL DEFAULT '-',
         status_peminjaman VARCHAR(100) NOT NULL,
+        nis_peminjam VARCHAR(20) NULL,
         CONSTRAINT fk_transaksi_buku FOREIGN KEY (kode_buku)
             REFERENCES dbo.buku(kode_buku) ON DELETE CASCADE
     );
@@ -45,7 +46,17 @@ BEGIN
         password_hash VARCHAR(256) NOT NULL,
         salt VARCHAR(64) NOT NULL,
         role VARCHAR(10) NOT NULL,
+        nama_lengkap VARCHAR(150) NULL,
+        nis VARCHAR(20) NULL,
+        kelas VARCHAR(20) NULL,
         CONSTRAINT ck_pengguna_role CHECK (role IN ('admin', 'siswa'))
     );
 END;
+GO
+
+-- Migrasi untuk database lama (kolom profil siswa dan NIS peminjam)
+IF COL_LENGTH('dbo.pengguna', 'nama_lengkap') IS NULL ALTER TABLE dbo.pengguna ADD nama_lengkap VARCHAR(150) NULL;
+IF COL_LENGTH('dbo.pengguna', 'nis') IS NULL ALTER TABLE dbo.pengguna ADD nis VARCHAR(20) NULL;
+IF COL_LENGTH('dbo.pengguna', 'kelas') IS NULL ALTER TABLE dbo.pengguna ADD kelas VARCHAR(20) NULL;
+IF COL_LENGTH('dbo.transaksi', 'nis_peminjam') IS NULL ALTER TABLE dbo.transaksi ADD nis_peminjam VARCHAR(20) NULL;
 GO
