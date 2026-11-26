@@ -51,14 +51,8 @@ public static class Theme
     public static Palette Current { get; private set; } = Light;
     public static bool IsDark => ReferenceEquals(Current, Dark);
 
-    /// <summary>Dipicu setiap kali mode berganti; kontrol memanggil Invalidate/refresh.</summary>
-    public static event Action? Changed;
-
-    public static void Toggle()
-    {
-        Current = IsDark ? Light : Dark;
-        Changed?.Invoke();
-    }
+    /// <summary>Ganti mode terang/gelap. Shell membangun ulang tampilannya sendiri setelah ini.</summary>
+    public static void Toggle() => Current = IsDark ? Light : Dark;
 
     public static class Metrics
     {

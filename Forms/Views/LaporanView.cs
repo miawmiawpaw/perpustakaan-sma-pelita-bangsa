@@ -70,11 +70,10 @@ public sealed class LaporanView : AppView
         table.SetRows(daftar.Select(t =>
         {
             string Tgl(DateTime? d, string raw) => d is DateTime x ? UiKit.FormatTanggalPendek(x) : raw;
-            DateTime? kembali = DateTime.TryParse(t.TanggalKembali, out var k) ? k : null;
-            string ket = t.StatusPeminjaman.Contains("Denda") ? t.StatusPeminjaman.Replace("Dikembalikan ", "") : "";
+            DateTime? kembali = DateTime.TryParse(t.TanggalKembali, CultureInfo.InvariantCulture, DateTimeStyles.None, out var k) ? k : null;
             return new Control[]
             {
-                BrutalTable.Cell(t.IdTransaksi, ket.Length > 0 ? ket : null),
+                BrutalTable.Cell(t.IdTransaksi, t.Denda > 0 ? $"Denda Rp {t.Denda:N0}" : null),
                 BrutalTable.Cell(t.NamaPeminjam, t.NisPeminjam),
                 BrutalTable.Cell(t.JudulBuku, t.KodeBuku),
                 BrutalTable.Cell(Tgl(Peminjaman.TanggalPinjam(t), t.TanggalPinjam), bold: false),

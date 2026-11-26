@@ -50,29 +50,19 @@ public class PerpustakaanService
         DaftarTransaksi = transaksi;
         DaftarSiswa = siswa;
         StatusKoneksiDatabase = "In-memory";
+        SelaraskanKetersediaan();
     }
 
-    private static string ResolveFilePath(string fileName)
-    {
-        // 1. Direct in working dir
-        if (File.Exists(fileName)) return Path.GetFullPath(fileName);
-
-        // 2. In base directory of application
-        string inAppDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, fileName);
-        if (File.Exists(inAppDir)) return inAppDir;
-
-        // 3. In JAVA folder
-        string inJava = Path.Combine("JAVA", fileName);
-        if (File.Exists(inJava)) return Path.GetFullPath(inJava);
-
-        // 4. Default to current directory
-        return Path.GetFullPath(fileName);
-    }
+    /// <summary>
+    /// File cadangan selalu di folder aplikasi (di samping .exe), tidak tergantung folder kerja.
+    /// Dulu folder kerja dicek dulu, jadi `dotnet run` menimpa buku.txt di folder project.
+    /// </summary>
+    private static string ResolveFilePath(string fileName) => Path.Combine(AppContext.BaseDirectory, fileName);
 
     public void InisialisasiDataAwalJikaPerlu()
     {
         if (File.Exists(_fileBukuPath) && File.Exists(_fileTransaksiPath)) return;
-        var demo = DemoData.Buat(DateTime.Today);
+        var demo = DemoData.Buat(HariIni());
         if (!File.Exists(_fileBukuPath)) SimpanDaftarBuku(demo.Buku, _fileBukuPath);
         if (!File.Exists(_fileTransaksiPath)) SimpanDaftarTransaksi(demo.Transaksi, _fileTransaksiPath);
     }
@@ -100,6 +90,7 @@ public class PerpustakaanService
                 DaftarBuku = DatabaseHelper.AmbilSemuaBuku();
                 DaftarTransaksi = DatabaseHelper.AmbilSemuaTransaksi();
                 DaftarSiswa = DatabaseHelper.AmbilSemuaSiswa();
+                SelaraskanKetersediaan();
                 // Sinkronkan ke flat file txt sebagai backup
                 SimpanSemuaKeFile();
                 return;
@@ -110,7 +101,7 @@ public class PerpustakaanService
             }
         }
 
-        // Fallback: muat dari flat-file txt jika MySQL mati/gagal
+        // Fallback: muat dari flat-file txt jika SQL Server mati/gagal
         DaftarBuku.Clear();
         if (File.Exists(_fileBukuPath))
         {
@@ -132,6 +123,7 @@ public class PerpustakaanService
                 if (t != null) DaftarTransaksi.Add(t);
             }
         }
+        SelaraskanKetersediaan();
     }
 
     /// <summary>
@@ -163,16 +155,16 @@ public class PerpustakaanService
         SimpanDaftarTransaksi(DaftarTransaksi, _fileTransaksiPath);
     }
 
-    private static void SimpanDaftarBuku(List<Buku> list, string path)
-    {
-        var lines = list.Select(b => b.ToFileFormat());
-        File.WriteAllLines(path, lines);
-    }
+    private static void SimpanDaftarBuku(List<Buku> list, string path) => TulisAtomik(path, list.Select(b => b.ToFileFormat()));
 
-    private static void SimpanDaftarTransaksi(List<Transaksi> list, string path)
+    private static void SimpanDaftarTransaksi(List<Transaksi> list, string path) => TulisAtomik(path, list.Select(t => t.ToFileFormat()));
+
+    /// <summary>Tulis ke file sementara lalu ganti nama, supaya crash di tengah penulisan tidak merusak file lama.</summary>
+    internal static void TulisAtomik(string path, IEnumerable<string> lines)
     {
-        var lines = list.Select(t => t.ToFileFormat());
-        File.WriteAllLines(path, lines);
+        string tmp = path + ".tmp";
+        File.WriteAllLines(tmp, lines);
+        File.Move(tmp, path, overwrite: true);
     }
 
     /// <summary>Field wajib terisi dan tidak ada '|' (pemisah kolom di buku.txt). Null = valid.</summary>
@@ -239,6 +231,17 @@ public class PerpustakaanService
         return (true, $"Buku '{buku.Judul}' berhasil dihapus.");
     }
 
+    /// <summary>Format tanggal penyimpanan (yyyy-MM-dd, kalender Masehi apa pun budaya Windows-nya).</summary>
+    public static string Tgl(DateTime d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    /// <summary>Tersedia = tidak ada pinjaman aktif. Flag di file/DB bisa basi (diedit manual, data lama), jadi diselaraskan saat muat.</summary>
+    private void SelaraskanKetersediaan()
+    {
+        var dipinjam = DaftarTransaksi.Where(Peminjaman.SedangDipinjam)
+            .Select(t => t.KodeBuku).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var b in DaftarBuku) b.Tersedia = !dipinjam.Contains(b.KodeBuku);
+    }
+
     private static bool MilikSiswa(Transaksi t, ProfilPengguna s) =>
         !string.IsNullOrEmpty(t.NisPeminjam)
             ? t.NisPeminjam.Equals(s.Nis, StringComparison.OrdinalIgnoreCase)
@@ -272,7 +275,7 @@ public class PerpustakaanService
 
         buku.Tersedia = false;
         var trx = new Transaksi(idTrx, buku.KodeBuku, buku.Judul, siswa.NamaLengkap,
-            HariIni().ToString("yyyy-MM-dd"), "-", "Dipinjam", siswa.Nis);
+            Tgl(HariIni()), "-", "Dipinjam", siswa.Nis);
         DaftarTransaksi.Add(trx);
 
         void Batal() { buku.Tersedia = true; DaftarTransaksi.Remove(trx); }
@@ -293,12 +296,13 @@ public class PerpustakaanService
         DateTime today = HariIni();
         long denda = (long)Peminjaman.HariTerlambat(trx, today) * DendaPerHari;
 
-        var lama = (trx.TanggalKembali, trx.StatusPeminjaman, trx.KondisiKembali);
-        trx.TanggalKembali = today.ToString("yyyy-MM-dd");
-        trx.StatusPeminjaman = denda > 0 ? $"Dikembalikan (Denda: Rp {denda:N0})" : "Dikembalikan";
+        var lama = (trx.TanggalKembali, trx.StatusPeminjaman, trx.KondisiKembali, trx.Denda);
+        trx.TanggalKembali = Tgl(today);
+        trx.StatusPeminjaman = "Dikembalikan";
         trx.KondisiKembali = kondisi;
+        trx.Denda = denda;
         buku.Tersedia = true;
-        void Batal() { (trx.TanggalKembali, trx.StatusPeminjaman, trx.KondisiKembali) = lama; buku.Tersedia = false; }
+        void Batal() { (trx.TanggalKembali, trx.StatusPeminjaman, trx.KondisiKembali, trx.Denda) = lama; buku.Tersedia = false; }
         if (Simpan(Batal, new[] { buku }, new[] { trx }) is string gagal) return (false, gagal, 0);
 
         string pesan = denda > 0
@@ -334,7 +338,7 @@ public class PerpustakaanService
 
     public (int PinjamHariIni, int KembaliHariIni, int PerluDicek) StatistikHariIni(DateTime hariIni)
     {
-        string tgl = hariIni.ToString("yyyy-MM-dd");
+        string tgl = Tgl(hariIni);
         return (
             DaftarTransaksi.Count(t => t.TanggalPinjam == tgl),
             DaftarTransaksi.Count(t => t.TanggalKembali == tgl),
@@ -377,15 +381,7 @@ public class PerpustakaanService
         int dipinjam = DaftarBuku.Count(b => !b.Tersedia);
         DateTime today = HariIni();
         int terlambat = DaftarTransaksi.Count(t => Peminjaman.HariTerlambat(t, today) > 0);
-        long totalDenda = 0;
-
-        foreach (var t in DaftarTransaksi.Where(t => t.StatusPeminjaman.Contains("Denda: Rp")))
-        {
-            string num = new string(t.StatusPeminjaman[(t.StatusPeminjaman.IndexOf("Rp") + 2)..].Where(char.IsDigit).ToArray());
-            if (long.TryParse(num, NumberStyles.None, CultureInfo.InvariantCulture, out long d))
-                totalDenda += d;
-        }
-
+        long totalDenda = DaftarTransaksi.Sum(t => t.Denda);
         return (total, total - dipinjam, dipinjam, terlambat, totalDenda);
     }
 }

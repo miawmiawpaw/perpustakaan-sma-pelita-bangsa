@@ -142,7 +142,7 @@ public class ViewTests
             Semua(v).OfType<BrutalButton>().First(b => b.Text.StartsWith("Laskar Pelangi · Alya Putri")).PerformClick();
             Semua(v).OfType<BrutalButton>().First(b => b.Text == "Catat pengembalian").PerformClick();
             var t = svc.DaftarTransaksi.Single(x => x.IdTransaksi == "TRX-003");
-            Assert.Contains("Denda", t.StatusPeminjaman);
+            Assert.True(t.Denda > 0);
             Assert.True(svc.DaftarBuku.Single(b => b.KodeBuku == "BK-001").Tersedia);
         });
     }

@@ -59,7 +59,7 @@ public class NavItem : Control
             BrutalDraw.Card(g, rect, p.Blue, Theme.Metrics.RadiusNav, Theme.Metrics.Shadow);
             text = p.OnBlue;
         }
-        else if (_hover || Focused)
+        else if (_hover || (Focused && ShowFocusCues)) // penanda fokus hanya saat navigasi keyboard
         {
             BrutalDraw.Card(g, rect, p.Tint, Theme.Metrics.RadiusNav, 0, border: false);
         }

@@ -2,6 +2,26 @@
 
 All notable project changes are recorded here. This project has no tagged releases yet.
 
+## 2026-11-26 — Audit priority 3
+
+### Changed
+
+- Fines are stored as a number (`Transaksi.Denda`, `transaksi.denda`, 10th column of `transaksi.txt`) and status is just "Dipinjam" or "Dikembalikan". Old rows like "Dikembalikan (Denda: Rp 3.000)" are read into the number automatically.
+- Book availability is recomputed from active loans every time data loads, so a stale flag in the file or database cannot disagree with the loans.
+- The backup text files always live next to the `.exe` instead of the current folder, so `dotnet run` no longer rewrites the copies in the repository. Writes go to a `.tmp` file first and are then renamed.
+- Dates are written and parsed with the invariant culture, so Windows set to a non-Gregorian calendar still stores 2026, not 2569.
+- Unexpected errors show a message and are appended to `error.log` instead of closing the app.
+
+### Removed
+
+- Unused cover helpers in `UiHelper`, the unused `Theme.Changed` event, and `BrutalButton.IsHovered`.
+
+### Fixed
+
+- Table cells (Laporan, Pinjamanku, circulation history) disappeared after a screen rebuilt itself, for example after resizing the window or switching a filter or tab: each cell's height was measured before its text was limited to the column and ended up 0.
+- Table header labels showed a white box over the lavender header band since the flicker fix.
+- The first sidebar item looked highlighted when the window opened, because it had focus. The focus highlight now only shows during keyboard navigation.
+
 ## 2026-11-26 — Audit priority 2
 
 ### Added

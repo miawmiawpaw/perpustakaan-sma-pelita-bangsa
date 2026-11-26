@@ -34,7 +34,7 @@ public static class DemoData
             new("BK-009", "Sejarah Indonesia Modern", "M.C. Ricklefs", "N-03 · A1 · 012", true, "Sejarah", "2008", null),
         };
 
-        string Tgl(int offset) => hariIni.Date.AddDays(offset).ToString("yyyy-MM-dd");
+        string Tgl(int offset) => PerpustakaanService.Tgl(hariIni.Date.AddDays(offset));
         Transaksi Trx(int no, string kode, int nisIdx, int pinjam, int? kembali)
         {
             var b = buku.Single(x => x.KodeBuku == kode);

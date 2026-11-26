@@ -29,11 +29,13 @@ Aplikasi desktop Windows Forms berbasis C# untuk mengelola katalog buku, peminja
 ```text
 Services/DatabaseHelper.cs   koneksi dan operasi SQL Server
 database/schema.sql          schema database SQL Server
-database/seed.sql            9 buku dan 5 transaksi contoh
-buku.txt                     fallback data buku
-transaksi.txt                fallback data transaksi
-Program.cs                   entry point dan self-check
+database/seed.sql            9 buku dan 7 transaksi contoh
+buku.txt                     data awal buku, disalin ke folder build
+transaksi.txt                data awal transaksi, disalin ke folder build
+Program.cs                   entry point, penanganan error global, dan self-check
 ```
+
+Saat berjalan, file cadangan `buku.txt` dan `transaksi.txt` selalu dibaca dan ditulis di folder aplikasi (di samping `.exe`, mis. `bin/Debug/net10.0-windows/`), bukan di folder kerja, jadi file di repo tidak ikut berubah. Penulisannya atomik: tulis ke file `.tmp` lalu ganti nama. Error tak terduga ditampilkan sebagai pesan dan dicatat di `error.log` di folder yang sama.
 
 ## Setup SQL Server
 

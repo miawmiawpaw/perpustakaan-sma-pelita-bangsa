@@ -23,21 +23,13 @@ public class ThemeTests
     }
 
     [Fact]
-    public void Toggle_GantiPaletDanEvent()
+    public void Toggle_GantiPalet()
     {
-        int n = 0;
-        void Hit() => n++;
-        Theme.Changed += Hit;
-        try
-        {
-            var awal = Theme.Current;
-            Theme.Toggle();
-            Assert.NotEqual(awal, Theme.Current);
-            Assert.Equal(1, n);
-            Theme.Toggle();
-            Assert.Equal(awal, Theme.Current);
-        }
-        finally { Theme.Changed -= Hit; }
+        var awal = Theme.Current;
+        Theme.Toggle();
+        Assert.NotEqual(awal, Theme.Current);
+        Theme.Toggle();
+        Assert.Equal(awal, Theme.Current);
     }
 
     [Fact]

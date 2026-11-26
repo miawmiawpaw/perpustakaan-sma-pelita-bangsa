@@ -159,7 +159,7 @@ public sealed class PinjamankuView : AppView
         {
             var buku = Ctx.Service.DaftarBuku.FirstOrDefault(b => b.KodeBuku == t.KodeBuku);
             string Tgl(DateTime? d, string raw) => d is DateTime x ? UiKit.FormatTanggalPendek(x) : raw;
-            DateTime? kembali = DateTime.TryParse(t.TanggalKembali, out var k) ? k : null;
+            DateTime? kembali = DateTime.TryParse(t.TanggalKembali, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var k) ? k : null;
             return new Control[]
             {
                 BrutalTable.Cell(t.JudulBuku, $"{buku?.Penulis ?? "-"} · {t.IdTransaksi}"),

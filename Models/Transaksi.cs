@@ -71,6 +71,9 @@ public class Transaksi
         set => _kondisiKembali = value?.Trim() ?? string.Empty;
     }
 
+    /// <summary>Denda keterlambatan dalam rupiah (0 = tidak ada denda).</summary>
+    public long Denda { get; set; }
+
     public Transaksi(string idTransaksi, string kodeBuku, string judulBuku, string namaPeminjam,
                      string tanggalPinjam, string tanggalKembali, string statusPeminjaman, string nisPeminjam = "")
     {
@@ -82,11 +85,20 @@ public class Transaksi
         TanggalKembali = tanggalKembali;
         StatusPeminjaman = statusPeminjaman;
         NisPeminjam = nisPeminjam;
+
+        // Data lama menyimpan denda di teks status, mis. "Dikembalikan (Denda: Rp 3.000)".
+        int i = StatusPeminjaman.IndexOf("(Denda", StringComparison.OrdinalIgnoreCase);
+        if (i >= 0)
+        {
+            string angka = new(StatusPeminjaman[i..].Where(char.IsDigit).ToArray());
+            if (long.TryParse(angka, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out long d)) Denda = d;
+            StatusPeminjaman = StatusPeminjaman[..i];
+        }
     }
 
     public string ToFileFormat()
     {
-        return $"{IdTransaksi}|{KodeBuku}|{JudulBuku}|{NamaPeminjam}|{TanggalPinjam}|{TanggalKembali}|{StatusPeminjaman}|{NisPeminjam}|{KondisiKembali}";
+        return $"{IdTransaksi}|{KodeBuku}|{JudulBuku}|{NamaPeminjam}|{TanggalPinjam}|{TanggalKembali}|{StatusPeminjaman}|{NisPeminjam}|{KondisiKembali}|{Denda}";
     }
 
     public static Transaksi? FromFileFormat(string line)
@@ -95,7 +107,7 @@ public class Transaksi
         string[] parts = line.Split('|');
         if (parts.Length < 7) return null;
 
-        return new Transaksi(
+        var t = new Transaksi(
             parts[0].Trim(),
             parts[1].Trim(),
             parts[2].Trim(),
@@ -105,5 +117,8 @@ public class Transaksi
             parts[6].Trim(),
             parts.Length > 7 ? parts[7].Trim() : ""
         ) { KondisiKembali = parts.Length > 8 ? parts[8] : "" };
+        if (parts.Length > 9 && long.TryParse(parts[9], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out long denda))
+            t.Denda = denda;
+        return t;
     }
 }

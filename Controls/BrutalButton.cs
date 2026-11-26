@@ -9,7 +9,7 @@ public enum BrutalVariant { Blue, Yellow, Mint, White, Ink, Pink, Lavender }
 /// </summary>
 public class BrutalButton : Control, IButtonControl
 {
-    private bool _pressed, _hover;
+    private bool _pressed;
     private BrutalVariant _variant = BrutalVariant.Blue;
 
     public BrutalButton()
@@ -94,8 +94,7 @@ public class BrutalButton : Control, IButtonControl
 
     protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); if (e.Button == MouseButtons.Left) { _pressed = true; Focus(); Invalidate(); } }
     protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); _pressed = false; Invalidate(); }
-    protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); _hover = true; Invalidate(); }
-    protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); _hover = false; _pressed = false; Invalidate(); }
+    protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); _pressed = false; Invalidate(); }
     protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
     protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
     protected override void OnEnabledChanged(EventArgs e) { base.OnEnabledChanged(e); Invalidate(); }
@@ -114,6 +113,4 @@ public class BrutalButton : Control, IButtonControl
         base.OnClick(e);
         if (DialogResult != DialogResult.None && FindForm() is Form f) f.DialogResult = DialogResult;
     }
-
-    public bool IsHovered => _hover;
 }

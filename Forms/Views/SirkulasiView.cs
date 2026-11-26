@@ -243,7 +243,7 @@ public sealed class SirkulasiView : AppView
     private Control Riwayat(int width, DateTime hari)
     {
         var p = Theme.Current;
-        string tgl = hari.ToString("yyyy-MM-dd");
+        string tgl = PerpustakaanService.Tgl(hari);
         var semua = Ctx.Service.DaftarTransaksi
             .SelectMany(t => new[]
             {

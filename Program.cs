@@ -6,9 +6,32 @@ namespace PerpustakaanPelitaBangsa;
 
 static class Program
 {
+    /// <summary>Log error tak terduga, di samping .exe.</summary>
+    internal static string ErrorLogPath => Path.Combine(AppContext.BaseDirectory, "error.log");
+
+    /// <summary>Menambahkan error ke log. Tidak pernah melempar: gagal menulis log tidak boleh ikut menjatuhkan aplikasi.</summary>
+    internal static void CatatError(Exception? ex, string path)
+    {
+        try { File.AppendAllText(path, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {ex}{Environment.NewLine}{Environment.NewLine}"); }
+        catch { /* log opsional */ }
+    }
+
+    private static void PasangPenanganError()
+    {
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+        Application.ThreadException += (_, e) =>
+        {
+            CatatError(e.Exception, ErrorLogPath);
+            MessageBox.Show($"Terjadi kesalahan tak terduga, tapi aplikasi tetap berjalan.\n\n{e.Exception.Message}\n\nDetail dicatat di {ErrorLogPath}.",
+                "Pelita Pustaka", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => CatatError(e.ExceptionObject as Exception, ErrorLogPath);
+    }
+
     [STAThread]
     static void Main(string[] args)
     {
+        PasangPenanganError();
         if (args.Length > 0 && args[0] == "--gallery")
         {
             Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);

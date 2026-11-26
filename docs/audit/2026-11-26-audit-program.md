@@ -258,6 +258,16 @@ Kueri DB tidak bermasalah untuk skala ini (tabel kecil, ada indeks di `transaksi
 | F-08 | ✅ Diperbaiki | Kondisi buku disimpan (`kondisi_kembali`, kolom ke-9 txt), tampil di Laporan dan Pinjamanku. |
 | U-04 | ✅ Diperbaiki | Screenshot 45 diambil ulang; Draft PBO memakai screenshot 31–45 dan hasil uji terbaru. |
 | Test SQL | ✅ | `SqlServerTests` (3 test, opt-in) lulus di database uji `pbo_perpustakaan_test`. Total 94/94. |
+| P-01 | ✅ Diperbaiki | Sudah selesai di Priority 1 (`SimpanPerubahan`). |
+| F-06 | ✅ Diperbaiki | `Transaksi.Denda` (angka) + kolom `denda`; status hanya "Dipinjam"/"Dikembalikan". Data lama dibaca otomatis. |
+| F-07 | ✅ Diperbaiki | `SelaraskanKetersediaan()` saat muat: `Tersedia` = tidak ada pinjaman aktif. |
+| F-11 | ✅ Diperbaiki | File cadangan selalu di folder aplikasi; fallback ke folder `JAVA/` dihapus. |
+| R-02 | ✅ Diperbaiki | `TulisAtomik`: tulis `.tmp` lalu rename. |
+| F-12 | ✅ Sebagian | Helper sampul lama, `Theme.Changed`, dan `BrutalButton.IsHovered` dihapus. `Pengguna.DaftarBuku/DaftarTransaksi` dipertahankan karena bagian dari desain kelas PBO. |
+| F-13 | ✅ Diperbaiki | Tanggal penyimpanan memakai `InvariantCulture` (`PerpustakaanService.Tgl`). |
+| R-03 | ✅ Diperbaiki | `Application.ThreadException` + `UnhandledException` → pesan + `error.log`. |
+| Temuan baru | ✅ Diperbaiki | Sel tabel tinggi 0 setelah rebuild (isi tabel hilang), label header putih, sorotan fokus sidebar saat jendela dibuka. Ditemukan saat verifikasi di layar. |
+| Test | ✅ | 102/102 lulus (termasuk 3 test SQL). |
 
 ## Kesimpulan
 

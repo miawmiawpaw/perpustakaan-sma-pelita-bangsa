@@ -140,7 +140,11 @@ public class BrutalTable : BrutalPanel
         SuspendLayout();
         foreach (Control c in Controls.Cast<Control>().ToList()) { Controls.Remove(c); c.Dispose(); }
         foreach (var (h, _) in _cols)
-            Controls.Add(UiKit.Text(h.ToUpperInvariant(), Theme.Fonts.Body(11, bold: true), Theme.Current.OnAccent));
+        {
+            var l = UiKit.Text(h.ToUpperInvariant(), Theme.Fonts.Body(11, bold: true), Theme.Current.OnAccent);
+            l.BackColor = Theme.Current.Lavender; // di atas pita header yang digambar OnPaint, bukan di atas isi kartu
+            Controls.Add(l);
+        }
         foreach (var row in _rows) foreach (var cell in row) Controls.Add(cell);
         if (_rows.Count == 0)
             Controls.Add(UiKit.Text("Belum ada catatan.", Theme.Fonts.Body(13), Theme.Current.Muted));
@@ -204,6 +208,9 @@ public class BrutalTable : BrutalPanel
         {
             f.MaximumSize = new Size(lebar, 0);
             foreach (Control c in f.Controls) Batasi(c, lebar);
+            // Ukur ulang di sini: AutoSize sel dihitung di base.OnLayout sebelum labelnya dibatasi,
+            // dan setelah layar dibangun ulang tidak ada layout lain yang membetulkannya (tinggi sel jadi 0).
+            f.Size = f.GetPreferredSize(Size.Empty);
         }
     }
 
