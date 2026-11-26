@@ -21,9 +21,10 @@ public sealed class LoginView : UserControl
 
     public event Action<ProfilPengguna>? LoginBerhasil;
 
-    public LoginView(PerpustakaanService service)
+    public LoginView(PerpustakaanService service, string peranAwal = "siswa")
     {
         _service = service;
+        _role = peranAwal == "admin" ? "admin" : "siswa";
         BackColor = Theme.Current.Page;
         DoubleBuffered = true;
         _card = new BrutalPanel { Radius = S(28), Width = S(980), Height = S(580), ContentPadding = new Padding(0) };

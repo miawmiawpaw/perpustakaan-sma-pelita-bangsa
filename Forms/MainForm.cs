@@ -22,17 +22,30 @@ public sealed class MainForm : Form
     private AppView? _view;
     private string _key = "";
     private object? _arg;
+    private readonly Pengaturan _pengaturan = Pengaturan.Muat();
+
+    private void SimpanPengaturan()
+    {
+        _pengaturan.Gelap = Theme.IsDark;
+        _pengaturan.Maksimal = WindowState == FormWindowState.Maximized;
+        var b = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds; // ukuran normal, bukan ukuran saat maksimal/minimal
+        (_pengaturan.X, _pengaturan.Y, _pengaturan.Lebar, _pengaturan.Tinggi) = (b.X, b.Y, b.Width, b.Height);
+        _pengaturan.Simpan();
+    }
 
     public MainForm()
     {
         Text = "Pelita Pustaka · SMA Pelita Bangsa";
         MinimumSize = new Size(Theme.Metrics.MinWindowWidth, Theme.Metrics.MinWindowHeight);
         Size = new Size(S(1366), S(860));
-        WindowState = FormWindowState.Maximized;
         StartPosition = FormStartPosition.CenterScreen;
+        if (_pengaturan.Bingkai(MinimumSize) is Rectangle r) { StartPosition = FormStartPosition.Manual; Bounds = r; }
+        WindowState = _pengaturan.Maksimal ? FormWindowState.Maximized : FormWindowState.Normal;
+        if (_pengaturan.Gelap != Theme.IsDark) Theme.Toggle();
         AutoScaleMode = AutoScaleMode.Dpi;
         DoubleBuffered = true;
         KeyPreview = true;
+        FormClosing += (_, _) => SimpanPengaturan();
 
         _service = new PerpustakaanService();
         _resizeDebounce.Tick += (_, _) => { _resizeDebounce.Stop(); PasangLebar(); };
@@ -121,7 +134,7 @@ public sealed class MainForm : Form
         SuspendLayout();
         BersihkanForm();
         BackColor = Theme.Current.Page;
-        var login = new LoginView(_service) { Dock = DockStyle.Fill };
+        var login = new LoginView(_service, _pengaturan.Peran) { Dock = DockStyle.Fill };
         login.LoginBerhasil += Masuk;
         Controls.Add(login);
         ResumeLayout(true);
@@ -129,6 +142,7 @@ public sealed class MainForm : Form
 
     private void Masuk(ProfilPengguna profil)
     {
+        _pengaturan.Peran = profil.Role; // tab peran yang sama terpilih di login berikutnya
         Pengguna user = profil.IsSiswa
             ? new Siswa(profil.Username, profil.NamaLengkap, profil.Nis, profil.Kelas, _service.DaftarBuku, _service.DaftarTransaksi)
             : new Pustakawan(profil.Username, profil.NamaLengkap, _service.DaftarBuku, _service.DaftarTransaksi);
@@ -248,12 +262,26 @@ public sealed class MainForm : Form
         _ => new PlaceholderView(_session!.User.AmbilMenu().FirstOrDefault(m => m.Key == key)?.Label ?? "Detail buku"),
     };
 
+    /// <summary>Layar sebelum Detail dibuka, beserta posisi scroll-nya, untuk tombol Kembali / Esc.</summary>
+    private (string Key, object? Arg, Point Scroll)? _asal;
+
     private void Navigate(string key, object? arg = null)
     {
         if (_session == null || _page == null || _workspace == null) return;
+        var scroll = Point.Empty;
+        if (key == AppSession.KunciKembali)
+        {
+            (key, arg, scroll) = _asal ?? ("KATALOG", null, Point.Empty);
+            _asal = null;
+        }
+        else if (key == "DETAIL" && _key != "DETAIL")
+        {
+            // Arg Katalog (kata dari Beranda) tidak dibawa: filter Katalog sudah tersimpan di sesi, dan arg akan mereset-nya.
+            _asal = (_key, _key == "KATALOG" ? null : _arg, new Point(-_workspace.AutoScrollPosition.X, -_workspace.AutoScrollPosition.Y));
+        }
         _key = key;
         _arg = arg;
-        _sidebar?.SetActive(key == "DETAIL" ? "KATALOG" : key);
+        _sidebar?.SetActive(key == "DETAIL" ? _asal?.Key ?? "KATALOG" : key);
 
         // Tahan gambar workspace selama halaman dibangun, lalu tampilkan sekaligus (tidak tersusun bagian demi bagian).
         using (new TahanGambar(_workspace))
@@ -267,12 +295,23 @@ public sealed class MainForm : Form
             _page.ResumeLayout(true);
             PasangLebar();
         }
-        _workspace.AutoScrollPosition = Point.Empty;
+        _workspace.AutoScrollPosition = scroll;
         // Lepas fokus awal supaya placeholder pencarian tetap terlihat. Kontrol yang mendapat fokus otomatis
-        // membuat panel menggulir ke arahnya, jadi posisi scroll dikembalikan ke atas setelahnya.
+        // membuat panel menggulir ke arahnya, jadi posisi scroll dipasang lagi setelahnya.
         var ws = _workspace;
-        void KeAtas() { ActiveControl = null; ws.AutoScrollPosition = Point.Empty; }
-        if (IsHandleCreated) BeginInvoke(KeAtas); else KeAtas();
+        void PasangScroll() { ActiveControl = null; ws.AutoScrollPosition = scroll; }
+        if (IsHandleCreated) BeginInvoke(PasangScroll); else PasangScroll();
+    }
+
+    /// <summary>Esc atau Alt+← di Detail = kembali ke layar asal.</summary>
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    {
+        if (_key == "DETAIL" && keyData is Keys.Escape or (Keys.Alt | Keys.Left))
+        {
+            Navigate(AppSession.KunciKembali);
+            return true;
+        }
+        return base.ProcessCmdKey(ref msg, keyData);
     }
 
     private void GantiMode()

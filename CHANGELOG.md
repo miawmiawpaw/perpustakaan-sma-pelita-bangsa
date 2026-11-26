@@ -2,6 +2,19 @@
 
 All notable project changes are recorded here. This project has no tagged releases yet.
 
+## 2026-11-26 — Smoother everyday use
+
+### Added
+
+- Going back from a book's detail page (the "← Kembali" link, Esc, or Alt+Left) returns to the screen it was opened from, at the same scroll position. Katalog keeps its search, filters and page for the whole session.
+- The circulation desk works from the keyboard or a barcode scanner: a search with exactly one match picks it, focus moves to the next step (student → book → Catat button), and Enter records. After recording, focus is back on the first box for the next student.
+- The app remembers dark mode, window size and position, and the last login role in `pengaturan.json` next to the exe.
+
+### Fixed
+
+- Clicking a book card's cover, title or text now opens the book. Before, only the card's thin edge and the button responded, even though the whole card showed a hand cursor.
+- Buttons now expose a "Tekan" (press) default action to assistive technology, so screen readers can activate them as well as announce them.
+
 ## 2026-11-26 — Audit priority 4
 
 ### Added

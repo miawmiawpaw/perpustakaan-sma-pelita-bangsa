@@ -43,6 +43,17 @@ public class BookCard : BrutalPanel
         Height = col.GetPreferredSize(Size.Empty).Height + Padding.Vertical;
         Cursor = Cursors.Hand;
         Click += (_, _) => LihatBuku?.Invoke(buku);
+        // Isi kartu (sampul, judul, teks) menutupi hampir seluruh kartu dan menelan klik; teruskan ke kartu.
+        void Teruskan(Control induk)
+        {
+            foreach (Control c in induk.Controls)
+            {
+                if (c is BrutalButton) continue; // tombol "Lihat buku" sudah punya handler sendiri
+                c.Click += (_, _) => LihatBuku?.Invoke(buku);
+                Teruskan(c);
+            }
+        }
+        Teruskan(this);
     }
 }
 

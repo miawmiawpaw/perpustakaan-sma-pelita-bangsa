@@ -25,7 +25,9 @@ public sealed class DetailBukuView : AppView
         var b = Buku;
         var hari = Ctx.HariIni;
 
-        col.Add(UiKit.Link("← Kembali ke katalog", () => Ctx.Navigate("KATALOG")));
+        var kembali = UiKit.Link("← Kembali", Ctx.Kembali);
+        kembali.AccessibleDescription = "Esc atau Alt+Panah kiri";
+        col.Add(kembali);
 
         int leftW = Math.Max(S(260), (int)(width * 0.3));
         int rightW = width - leftW - S(28);

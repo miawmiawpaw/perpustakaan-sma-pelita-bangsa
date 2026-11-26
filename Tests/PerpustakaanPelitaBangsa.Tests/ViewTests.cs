@@ -54,6 +54,62 @@ public class ViewTests
         return v;
     }
 
+    /// <summary>Kembali dari Detail ke Katalog: pencarian dan filter tidak hilang (view baru, sesi sama).</summary>
+    [Fact]
+    public void Katalog_FilterTetapSaatDibukaLagi()
+    {
+        Sta(() =>
+        {
+            Theme.Scale = 1f;
+            var (ctx, _) = Sesi("siswa");
+            using (Buat("KATALOG", ctx, "Bumi", 1100)) { }
+            using var lagi = Buat("KATALOG", ctx, null, 1100);
+            Assert.Equal("Bumi", Semua(lagi).OfType<BrutalTextBox>().First().Text);
+            Assert.Contains(Semua(lagi).OfType<Label>(), l => l.Text == "Menampilkan 1 dari 1 buku");
+        });
+    }
+
+    /// <summary>Klik di mana pun pada kartu buku (judul, sampul, teks) membuka detail, bukan hanya di pinggirnya.</summary>
+    [Fact]
+    public void KartuBuku_KlikIsiKartuMembukaDetail()
+    {
+        Sta(() =>
+        {
+            Theme.Scale = 1f;
+            var buku = DemoData.Buat(Hari).Buku[0];
+            using var card = new BookCard(buku, 300);
+            int dibuka = 0;
+            card.LihatBuku += _ => dibuka++;
+            var klik = typeof(Control).GetMethod("OnClick", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+            var isi = Semua(card).Where(c => c is not BrutalButton && Semua(card).OfType<BrutalButton>().All(b => !Semua(b).Contains(c))).ToList();
+            foreach (var c in isi) klik.Invoke(c, new object[] { EventArgs.Empty });
+            Assert.Equal(isi.Count, dibuka);
+        });
+    }
+
+    /// <summary>Meja sirkulasi tanpa mouse: hasil tunggal langsung terpilih, lalu tombol Catat aktif.</summary>
+    [Fact]
+    public void Sirkulasi_HasilTunggalLangsungTerpilih()
+    {
+        Sta(() =>
+        {
+            Theme.Scale = 1f;
+            var (ctx, _) = Sesi("admin");
+            using var v = Buat("SIRKULASI", ctx, null, 1200);
+            BrutalTextBox Kotak(string placeholder) => Semua(v).OfType<BrutalTextBox>().Single(t => t.Inner.PlaceholderText == placeholder);
+
+            var siswa = Kotak("11240 — Alya Putri");
+            siswa.Text = "11302"; // pindai kartu Nadia
+            siswa.Submit();
+            Assert.Contains(Semua(v).OfType<Label>(), l => l.Text == "Nadia Azzahra");
+
+            var buku = Kotak("Bumi / BK-002");
+            buku.Text = "BK-009";
+            buku.Submit();
+            Assert.Contains(Semua(v).OfType<BrutalButton>(), b => b.Text == "Catat peminjaman" && b.Enabled);
+        });
+    }
+
     /// <summary>Audit F-10: siswa yang sedang meminjam buku itu tidak disebut "siswa lain".</summary>
     [Fact]
     public void Detail_BukuYangSedangKitaPinjam_BukanSiswaLain()
@@ -141,14 +197,13 @@ public class ViewTests
             BrutalButton Tombol(string prefix) => Semua(v).OfType<BrutalButton>().First(b => b.Text.StartsWith(prefix));
 
             var cariSiswa = Input("11240 — Alya Putri");
-            cariSiswa.Text = "bima";
+            cariSiswa.Text = "a"; // banyak hasil: pilih lewat klik
             cariSiswa.Submit();
             Tombol("Bima Pratama ·").PerformClick();
 
             var cariBuku = Input("Bumi / BK-002");
-            cariBuku.Text = "Pulang";
+            cariBuku.Text = "Pulang"; // satu hasil: langsung terpilih
             cariBuku.Submit();
-            Tombol("Pulang ·").PerformClick();
 
             var catat = Tombol("Catat peminjaman");
             Assert.True(catat.Enabled);

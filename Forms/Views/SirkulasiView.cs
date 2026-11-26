@@ -14,7 +14,11 @@ public sealed class SirkulasiView : AppView
     private Transaksi? _trx;
     private string _jenis = "Semua jenis";
     private string? _fokus;
-    private readonly Dictionary<string, BrutalTextBox> _input = new();
+    /// <summary>Kontrol yang bisa menerima fokus setelah rebuild (kotak cari dan tombol Catat), per kunci.</summary>
+    private readonly Dictionary<string, Control> _input = new();
+
+    /// <summary>Langkah berikutnya di kartu peminjaman: siswa → buku → tombol Catat.</summary>
+    private string LangkahPinjam() => _siswa == null ? "siswa" : _buku == null ? "buku" : "catat";
 
     public override string Judul => "Meja sirkulasi";
     public override string Subjudul => "Cari siswa, cek buku, catat. Antrean jalan, riwayat aman.";
@@ -43,8 +47,12 @@ public sealed class SirkulasiView : AppView
         col.Add(SectionHeader("Riwayat transaksi hari ini", width, "Lihat semua ↗", () => Ctx.Navigate("LAPORAN")));
         col.Add(Riwayat(width, hari), S(14));
 
-        if (_fokus != null && IsHandleCreated && _input.TryGetValue(_fokus, out var tb))
-            BeginInvoke(() => { tb.Inner.Focus(); tb.Inner.SelectionStart = tb.Inner.TextLength; });
+        if (_fokus != null && IsHandleCreated && _input.TryGetValue(_fokus, out var target))
+            BeginInvoke(() =>
+            {
+                if (target is BrutalTextBox tb) { tb.Inner.Focus(); tb.Inner.SelectionStart = tb.Inner.TextLength; }
+                else target.Focus(); // tombol Catat: Enter langsung mencatat
+            });
     }
 
     private BrutalTextBox Cari(string key, string placeholder, string nilai, int width, Action<string> submit)
@@ -89,9 +97,15 @@ public sealed class SirkulasiView : AppView
         }
         else if (_siswa == null)
         {
-            c.Add(Cari("siswa", "11240 — Alya Putri", _cariSiswa, inner, v => _cariSiswa = v));
+            c.Add(Cari("siswa", "11240 — Alya Putri", _cariSiswa, inner, v =>
+            {
+                _cariSiswa = v;
+                // Hasil tunggal (mis. NIS dari pemindai kartu) langsung dipilih, lalu lanjut ke langkah berikutnya.
+                var hasil = svc.CariSiswa(v).Take(2).ToList();
+                if (v.Length > 0 && hasil.Count == 1) { _siswa = hasil[0]; _fokus = LangkahPinjam(); }
+            }));
             c.Add(UiKit.Text("Ketik lalu tekan Enter. Bisa juga pindai kartu siswa.", Theme.Fonts.Body(11), p.Muted));
-            if (_cariSiswa.Length > 0) foreach (var s in svc.CariSiswa(_cariSiswa).Take(4)) c.Add(Pilihan($"{s.NamaLengkap} · {s.Nis} · {s.Kelas}", inner, () => _siswa = s));
+            if (_cariSiswa.Length > 0) foreach (var s in svc.CariSiswa(_cariSiswa).Take(4)) c.Add(Pilihan($"{s.NamaLengkap} · {s.Nis} · {s.Kelas}", inner, () => { _siswa = s; _fokus = LangkahPinjam(); }));
         }
         else
         {
@@ -105,12 +119,17 @@ public sealed class SirkulasiView : AppView
         c.Add(Langkah("2. Cari buku · judul atau kode"), S(16));
         if (_buku == null)
         {
-            c.Add(Cari("buku", "Bumi / BK-002", _cariBuku, inner, v => _cariBuku = v));
+            c.Add(Cari("buku", "Bumi / BK-002", _cariBuku, inner, v =>
+            {
+                _cariBuku = v;
+                var hasil = svc.CariBuku(v, null, true, null).Take(2).ToList();
+                if (v.Length > 0 && hasil.Count == 1) { _buku = hasil[0]; _fokus = LangkahPinjam(); }
+            }));
             if (_cariBuku.Length > 0)
             {
                 var hasil = svc.CariBuku(_cariBuku, null, true, null).Take(4).ToList();
                 if (hasil.Count == 0) c.Add(UiKit.Text("Tidak ada buku tersedia yang cocok.", Theme.Fonts.Body(11), p.Muted));
-                foreach (var b in hasil) c.Add(Pilihan($"{b.Judul} · {b.KodeBuku} · Rak {b.LokasiRak}", inner, () => _buku = b));
+                foreach (var b in hasil) c.Add(Pilihan($"{b.Judul} · {b.KodeBuku} · Rak {b.LokasiRak}", inner, () => { _buku = b; _fokus = LangkahPinjam(); }));
             }
         }
         else
@@ -140,9 +159,10 @@ public sealed class SirkulasiView : AppView
             var res = svc.PinjamBuku(_buku!.KodeBuku, _siswa!);
             if (!res.Sukses) { Ctx.Toast("Belum bisa dicatat", res.Pesan, p.Pink); return; }
             AksiBuku.ToastBerhasilPinjam(Ctx, res.Trx!);
-            _buku = null; _siswa = null; _cariBuku = _cariSiswa = ""; _fokus = null;
+            _buku = null; _siswa = null; _cariBuku = _cariSiswa = ""; _fokus = "siswa"; // siap untuk siswa berikutnya di antrean
             Rebuild();
         };
+        _input["catat"] = btn;
         c.Add(btn, S(14));
         c.Add(UiKit.Text($"Setelah dicatat, stok berkurang dan transaksi muncul di Pinjamanku milik siswa. Petugas: {Ctx.User.NamaLengkap}.",
             Theme.Fonts.Body(11), p.Muted, inner));
@@ -165,14 +185,19 @@ public sealed class SirkulasiView : AppView
         c.Add(Langkah("Cari pinjaman · NIS, buku, atau kode"), S(18));
         if (_trx == null)
         {
-            c.Add(Cari("kembali", "11240 / Laskar Pelangi", _cariKembali, inner, v => _cariKembali = v));
+            c.Add(Cari("kembali", "11240 / Laskar Pelangi", _cariKembali, inner, v =>
+            {
+                _cariKembali = v;
+                var cocok = svc.CariPinjamanAktif(v).Take(2).ToList();
+                if (v.Length > 0 && cocok.Count == 1) { _trx = cocok[0]; _fokus = "catat-kembali"; }
+            }));
             var hasil = svc.CariPinjamanAktif(_cariKembali).Take(5).ToList();
             if (hasil.Count == 0)
                 c.Add(UiKit.Text(_cariKembali.Length > 0 ? "Tidak ada pinjaman aktif yang cocok." : "Belum ada pinjaman aktif.", Theme.Fonts.Body(11), p.Muted));
             foreach (var t in hasil)
             {
                 int lewat = Peminjaman.HariTerlambat(t, hari);
-                c.Add(Pilihan($"{t.JudulBuku} · {t.NamaPeminjam}{(lewat > 0 ? $" · telat {lewat} hari" : "")}", inner, () => _trx = t));
+                c.Add(Pilihan($"{t.JudulBuku} · {t.NamaPeminjam}{(lewat > 0 ? $" · telat {lewat} hari" : "")}", inner, () => { _trx = t; _fokus = "catat-kembali"; }));
             }
         }
         else
@@ -215,9 +240,10 @@ public sealed class SirkulasiView : AppView
             if (!res.Sukses) { Ctx.Toast("Belum bisa dicatat", res.Pesan, p.Pink); return; }
             Ctx.Toast(res.Denda > 0 ? "Buku kembali, ada denda" : "Buku sudah kembali ✓",
                 $"{t.JudulBuku} · {t.NamaPeminjam} · kondisi {kondisiDipilih.ToLowerInvariant()}" + (res.Denda > 0 ? $" · denda Rp {res.Denda:N0}" : " · tepat waktu"), res.Denda > 0 ? p.Yellow : p.Mint);
-            _trx = null; _cariKembali = ""; _fokus = null;
+            _trx = null; _cariKembali = ""; _fokus = "kembali";
             Rebuild();
         };
+        _input["catat-kembali"] = btn;
         c.Add(btn, S(14));
         c.Add(UiKit.Text("Setelah dicatat, pinjaman ditutup dan eksemplar tersedia lagi. Penanganan keterlambatan mengikuti ketentuan sekolah.",
             Theme.Fonts.Body(11), p.Muted, inner));
@@ -236,7 +262,7 @@ public sealed class SirkulasiView : AppView
             Font = Theme.Fonts.Body(12, bold: true), Width = width,
         };
         b.Height = S(44);
-        b.Click += (_, _) => { pilih(); _fokus = null; Rebuild(); };
+        b.Click += (_, _) => { _fokus = null; pilih(); Rebuild(); }; // pilih() boleh menentukan fokus berikutnya
         return b;
     }
 

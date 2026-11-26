@@ -141,6 +141,12 @@ Jika path sumber mengandung spasi/apostrof dan publish gagal dengan `MSB3094`, j
 - Selama akun demo `admin` masih memakai password bawaan, layar login menampilkan peringatan. Aplikasi belum punya fitur kelola akun atau ganti password, jadi untuk pemakaian sungguhan akun perlu dibuat dan dihapus langsung di tabel `pengguna`.
 - Pesan login sama untuk username tak dikenal maupun password atau peran yang salah. Detail error database tidak ditampilkan ke pengguna, tapi dicatat di `error.log`.
 
+## Tips pemakaian
+
+- **Kembali dari detail buku**: tautan "← Kembali", tombol Esc, atau Alt+←. Kamu kembali ke layar asal di posisi scroll yang sama, dan pencarian serta filter Katalog tetap seperti tadi.
+- **Meja sirkulasi dengan keyboard atau pemindai barcode**: ketik atau pindai NIS lalu Enter. Kalau hasilnya hanya satu, siswa langsung terpilih dan fokus pindah ke kotak buku. Lakukan hal yang sama untuk kode buku, lalu Enter sekali lagi untuk mencatat. Pengembalian juga begitu: pindai NIS atau kode buku, lalu Enter.
+- **Preferensi** (mode gelap, ukuran jendela, peran terakhir di login) disimpan di `pengaturan.json` di samping `.exe`. Hapus file itu untuk kembali ke pengaturan bawaan.
+
 ## Font
 
 `assets/fonts` berisi Space Grotesk Bold (judul) dan Inter Regular/Bold (teks), sesuai Figma. Keduanya berlisensi SIL Open Font License 1.1 (`SpaceGrotesk-OFL.txt`, `Inter-OFL.txt`). Sumbernya Space Grotesk 2.0.0 (github.com/floriankarsten/space-grotesk) dan Inter 4.1 (github.com/rsms/inter). Kalau file font tidak ada, aplikasi memakai Segoe UI.

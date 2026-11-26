@@ -34,6 +34,12 @@ public class AksesibilitasTests
         using var b = new BrutalButton { Text = "Catat peminjaman", Glyph = "✓" };
         Assert.Equal(AccessibleRole.PushButton, b.AccessibleRole);
         Assert.Equal("Catat peminjaman", b.AccessibleName);
+        // Yang dibaca screen reader (MSAA): peran tombol, dan aksi default menekan tombol.
+        Assert.Equal(AccessibleRole.PushButton, b.AccessibilityObject.Role);
+        int ditekan = 0;
+        b.Click += (_, _) => ditekan++;
+        b.AccessibilityObject.DoDefaultAction();
+        Assert.Equal(1, ditekan);
     }
 
     [Fact]

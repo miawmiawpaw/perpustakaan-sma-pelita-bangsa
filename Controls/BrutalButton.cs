@@ -24,6 +24,16 @@ public class BrutalButton : Control, IButtonControl
         AccessibleRole = AccessibleRole.PushButton;
     }
 
+    /// <summary>Tanpa ini UI Automation melaporkan kontrol custom sebagai Pane, bukan Button (AccessibleRole saja tidak cukup).</summary>
+    protected override AccessibleObject CreateAccessibilityInstance() => new AksesTombol(this);
+
+    private sealed class AksesTombol(BrutalButton owner) : ControlAccessibleObject(owner)
+    {
+        public override AccessibleRole Role => AccessibleRole.PushButton;
+        public override string DefaultAction => "Tekan";
+        public override void DoDefaultAction() => owner.PerformClick();
+    }
+
     protected override void OnTextChanged(EventArgs e)
     {
         base.OnTextChanged(e);

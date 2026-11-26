@@ -30,7 +30,14 @@ public sealed class AppSession
     public bool IsPetugas => User is Pustakawan;
     public DateTime HariIni => DateTime.Today;
 
+    /// <summary>Keadaan layar yang bertahan selama sesi (mis. filter Katalog), karena view dibuat ulang tiap navigasi.</summary>
+    public Dictionary<string, object> StatusLayar { get; } = new();
+
+    /// <summary>Kunci navigasi khusus: kembali ke layar sebelum Detail, di posisi scroll yang sama.</summary>
+    public const string KunciKembali = "←";
+
     public void Navigate(string key, object? arg = null) => _navigate(key, arg);
+    public void Kembali() => _navigate(KunciKembali, null);
     public void Logout() => _logout();
     public void Toast(string judul, string detail, Color fill) => ToastCard.Show(_toastHost, judul, detail, fill);
 }
