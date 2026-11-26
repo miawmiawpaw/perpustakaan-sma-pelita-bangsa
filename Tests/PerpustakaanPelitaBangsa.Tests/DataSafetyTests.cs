@@ -77,6 +77,7 @@ public class DataSafetyTests
 
         Assert.False(res.Sukses);
         Assert.Contains("database", res.Pesan);
+        Assert.DoesNotContain("koneksi putus", res.Pesan); // detail teknis hanya di error.log (audit S-03)
         Assert.True(svc.DaftarBuku.Single(b => b.KodeBuku == "BK-009").Tersedia);
         Assert.Equal(jumlahTrx, svc.DaftarTransaksi.Count);
         Assert.True(svc.DatabaseAktif);

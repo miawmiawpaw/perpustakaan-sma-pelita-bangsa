@@ -268,6 +268,19 @@ Kueri DB tidak bermasalah untuk skala ini (tabel kecil, ada indeks di `transaksi
 | R-03 | ✅ Diperbaiki | `Application.ThreadException` + `UnhandledException` → pesan + `error.log`. |
 | Temuan baru | ✅ Diperbaiki | Sel tabel tinggi 0 setelah rebuild (isi tabel hilang), label header putih, sorotan fokus sidebar saat jendela dibuka. Ditemukan saat verifikasi di layar. |
 | Test | ✅ | 102/102 lulus (termasuk 3 test SQL). |
+| A-03 | ✅ Diperbaiki | `AccessibleName` pada kotak input (label atau placeholder). |
+| A-04 | ✅ Diperbaiki | `BrutalButton` ber-`AccessibleRole.PushButton` dengan nama = teks tombol. |
+| A-05 | ✅ Diperbaiki | Cincin fokus 2 px putus-putus. |
+| A-06 | ✅ Diperbaiki | Tombol nonaktif ≥ 4,5:1 (diuji di kedua mode); teks kuning kecil di atas biru diganti putih. Placeholder di mode gelap masih redup (warna sistem). |
+| A-07 | ⏭ Tidak diubah | Toast tetap 5 detik; info penting juga ada di tabel/riwayat. |
+| F-10 | ✅ Diperbaiki | "Lagi lo pinjam · cek Pinjamanku" untuk peminjam sendiri. |
+| U-01, U-02 | ✅ Diperbaiki | Footer tanpa panah; lebar teks banner tanpa ikon. |
+| U-03 | ✅ Diperbaiki | Font Space Grotesk dan Inter dibundel (OFL). Simbol yang tidak ada di font tetap tergambar lewat fallback GDI+ (dicek). |
+| P-02 | ⏭ Dilewati | Atas keputusan pengguna: manfaat kecil setelah kedip hilang. |
+| S-01 | ✅ Sebagian | Akun demo tetap (kebutuhan UAS); layar login memberi peringatan selama password admin bawaan. Belum ada fitur kelola akun. |
+| S-02, S-03 | ✅ Diperbaiki | Pesan login seragam; detail error database hanya di `error.log`. |
+| S-04, S-05, S-06 | ⏭ Tidak diubah | Bukan bagian roadmap (LOW/INFO untuk aplikasi desktop lokal). |
+| Test | ✅ | 110/110 lulus (termasuk 4 test SQL). |
 
 ## Kesimpulan
 

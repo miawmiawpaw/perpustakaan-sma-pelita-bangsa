@@ -138,6 +138,12 @@ Jika path sumber mengandung spasi/apostrof dan publish gagal dengan `MSB3094`, j
 - Jika SQL Server mati **di tengah** sesi, aksi pinjam, kembali, tambah, ubah, dan hapus ditolak dengan pesan error, dan data kembali seperti sebelum aksi. Setiap aksi disimpan dalam satu transaksi SQL, lalu disalin ke `buku.txt`/`transaksi.txt` sebagai cadangan.
 - Buku yang punya riwayat peminjaman tidak bisa dihapus, supaya riwayat dan laporan tetap utuh.
 - Akun demo hanya dibuat otomatis jika tabel `pengguna` masih kosong. Untuk mengembalikan semua akun dan data demo, jalankan `--reset-demo`. Perintah ini **menghapus semua** buku, transaksi, dan pengguna di database tujuan.
+- Selama akun demo `admin` masih memakai password bawaan, layar login menampilkan peringatan. Aplikasi belum punya fitur kelola akun atau ganti password, jadi untuk pemakaian sungguhan akun perlu dibuat dan dihapus langsung di tabel `pengguna`.
+- Pesan login sama untuk username tak dikenal maupun password atau peran yang salah. Detail error database tidak ditampilkan ke pengguna, tapi dicatat di `error.log`.
+
+## Font
+
+`assets/fonts` berisi Space Grotesk Bold (judul) dan Inter Regular/Bold (teks), sesuai Figma. Keduanya berlisensi SIL Open Font License 1.1 (`SpaceGrotesk-OFL.txt`, `Inter-OFL.txt`). Sumbernya Space Grotesk 2.0.0 (github.com/floriankarsten/space-grotesk) dan Inter 4.1 (github.com/rsms/inter). Kalau file font tidak ada, aplikasi memakai Segoe UI.
 
 ## Data dan privasi
 

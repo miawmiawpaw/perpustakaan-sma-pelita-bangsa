@@ -131,7 +131,7 @@ public class InfoBanner : BrutalPanel
         AutoSizeMode = AutoSizeMode.GrowAndShrink;
 
         var row = UiKit.Stack(FlowDirection.LeftToRight, 12);
-        if (glyph != null) row.Add(UiKit.Text(glyph, Theme.Fonts.Body(flat ? 13 : 18, bold: true), Theme.Current.OnAccent));
+        if (glyph != null) row.Add(_glyph = UiKit.Text(glyph, Theme.Fonts.Body(flat ? 13 : 18, bold: true), Theme.Current.OnAccent));
         var col = UiKit.Stack(gap: S(4));
         if (title != null) col.Add(UiKit.Text(title, Theme.Fonts.Body(14, bold: true), Theme.Current.OnAccent));
         col.Add(UiKit.Text(text, Theme.Fonts.Body(flat ? 12 : 13, bold: flat), Theme.Current.OnAccent));
@@ -144,15 +144,16 @@ public class InfoBanner : BrutalPanel
 
     /// <summary>Kolom teks, supaya pemanggil bisa menambah tautan di bawahnya.</summary>
     private readonly FlowLayoutPanel _row;
+    private readonly Label? _glyph;
 
     public FlowLayoutPanel Body { get; }
 
-    /// <summary>Lebar tetap: teks dibungkus mengikuti lebar.</summary>
+    /// <summary>Lebar tetap: teks dibungkus mengikuti lebar (dikurangi ikon bila ada).</summary>
     public InfoBanner WithWidth(int width)
     {
         AutoSize = false;
         Width = width;
-        int inner = width - Padding.Horizontal - S(40);
+        int inner = width - Padding.Horizontal - (_glyph != null ? _glyph.PreferredWidth + 12 : 0);
         foreach (Control c in Body.Controls)
             if (c is Label l) l.MaximumSize = new Size(Math.Max(S(80), inner), 0);
         Height = _row.GetPreferredSize(Size.Empty).Height + Padding.Vertical;

@@ -56,6 +56,16 @@ public class SqlServerTests
         Assert.True(DatabaseHelper.Autentikasi("siswa", "siswa", "siswa").Sukses);
         Assert.False(DatabaseHelper.Autentikasi("11240", "salah", "siswa").Sukses);
         Assert.False(DatabaseHelper.Autentikasi("11240", "siswa", "admin").Sukses);
+
+        // Audit S-02: user tak dikenal dan password salah mendapat pesan yang sama.
+        Assert.Equal(DatabaseHelper.Autentikasi("tidak-ada", "x", "siswa").Pesan, DatabaseHelper.Autentikasi("siswa", "salah", "siswa").Pesan);
+    }
+
+    [SqlFact]
+    public void AkunDemoBawaan_Terdeteksi()
+    {
+        SiapkanDatabase();
+        Assert.True(ServiceDb().AkunDemoAktif);
     }
 
     [SqlFact]

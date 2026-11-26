@@ -92,7 +92,7 @@ public sealed class BerandaView : AppView
         var p = Theme.Current;
         var hero = new BrutalPanel { Fill = p.Blue, Size = new Size(width, height), ContentPadding = new Padding(S(26)) };
         var col = UiKit.Stack(gap: S(10));
-        col.Add(UiKit.Text("CERITA BARU NUNGGUIN LO ✦", Theme.Fonts.Body(11, bold: true), p.Yellow));
+        col.Add(UiKit.Text("CERITA BARU NUNGGUIN LO ✦", Theme.Fonts.Body(11, bold: true), p.OnBlue)); // kuning di atas biru hanya 4,0:1
         col.Add(UiKit.Text($"Halo, {nama}! 👋", Theme.Fonts.Display(38), p.OnBlue), S(8));
         col.Add(UiKit.Text("Mau ke mana hari ini?\nMulai dari satu halaman dulu.", Theme.Fonts.Body(14), p.OnBlue));
         var btn = new BrutalButton { Text = "Jelajahi katalog", Glyph = "↗", Variant = BrutalVariant.Yellow }.FitText();

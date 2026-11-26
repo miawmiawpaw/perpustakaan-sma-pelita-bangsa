@@ -27,6 +27,9 @@ public class PerpustakaanService
     public List<ProfilPengguna> DaftarSiswa { get; private set; } = new();
     public bool DataSiswaTersedia => DaftarSiswa.Count > 0;
 
+    /// <summary>Akun demo admin masih berpassword bawaan; layar login menampilkan peringatan (audit S-01).</summary>
+    public bool AkunDemoAktif { get; internal set; }
+
     /// <summary>Jam aplikasi; bisa diganti di test supaya hasil tidak bergantung tanggal hari ini.</summary>
     internal Func<DateTime> HariIni { get; set; } = () => DateTime.Today;
 
@@ -90,6 +93,7 @@ public class PerpustakaanService
                 DaftarBuku = DatabaseHelper.AmbilSemuaBuku();
                 DaftarTransaksi = DatabaseHelper.AmbilSemuaTransaksi();
                 DaftarSiswa = DatabaseHelper.AmbilSemuaSiswa();
+                AkunDemoAktif = DatabaseHelper.AdminMasihPasswordDemo();
                 SelaraskanKetersediaan();
                 // Sinkronkan ke flat file txt sebagai backup
                 SimpanSemuaKeFile();
@@ -146,8 +150,11 @@ public class PerpustakaanService
         return null;
     }
 
-    private static string PesanDbGagal(Exception ex) =>
-        $"Gagal menyimpan ke database, perubahan dibatalkan. Pastikan SQL Server menyala lalu coba lagi. ({ex.Message})";
+    private static string PesanDbGagal(Exception ex)
+    {
+        CatatanError.Catat(ex); // detail teknis hanya di log
+        return "Gagal menyimpan ke database, perubahan dibatalkan. Pastikan SQL Server menyala lalu coba lagi.";
+    }
 
     private void SimpanSemuaKeFile()
     {

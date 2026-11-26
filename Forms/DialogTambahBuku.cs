@@ -27,6 +27,7 @@ public sealed class DialogTambahBuku : BrutalDialog
             var col = UiKit.Stack(gap: S(6));
             col.Add(Label(label));
             var tb = new BrutalTextBox(placeholder, null) { Width = width };
+            tb.Inner.AccessibleName = label;
             col.Add(tb);
             target.Add(col, S(gap));
             return tb;

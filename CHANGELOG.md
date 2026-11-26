@@ -2,6 +2,23 @@
 
 All notable project changes are recorded here. This project has no tagged releases yet.
 
+## 2026-11-26 — Audit priority 4
+
+### Added
+
+- Bundled the Figma fonts: Space Grotesk Bold and Inter Regular/Bold in `assets/fonts`, with their OFL license files.
+- The login screen warns while the demo `admin` account still has its default password.
+
+### Changed
+
+- Buttons are announced as buttons to screen readers, and text boxes have accessible names (the field label, or the placeholder).
+- The keyboard focus ring on buttons is a 2 px dashed line instead of a 1 px dotted one.
+- Disabled buttons keep their text readable (at least 4.5:1 contrast in light and dark mode).
+- Small yellow text on the blue hero cards is white now (yellow on blue was 4.0:1).
+- A student viewing a book they borrowed sees "Lagi lo pinjam · cek Pinjamanku", which opens Pinjamanku, instead of "Lagi dipinjam siswa lain".
+- Login shows the same message for an unknown user and a wrong password or role. Database error details go to `error.log` instead of the screen.
+- Info banners without an icon use their full width for text, and the footer help line no longer has an arrow that looked like a link.
+
 ## 2026-11-26 — Audit priority 3
 
 ### Changed

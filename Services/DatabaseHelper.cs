@@ -112,7 +112,8 @@ public static class DatabaseHelper
                 ORDER BY CASE WHEN username = @u THEN 0 ELSE 1 END;", conn);
             cmd.Parameters.AddWithValue("@u", username);
             using var r = cmd.ExecuteReader();
-            if (!r.Read()) return (false, null, "Username atau password salah.");
+            // Pesan sama untuk user tak dikenal dan password/role salah, supaya keberadaan username tidak bisa ditebak.
+            if (!r.Read()) return (false, null, PesanLoginSalah);
 
             byte[] expected = Convert.FromHexString(r.GetString(0));
             byte[] salt = Convert.FromHexString(r.GetString(1));
@@ -120,13 +121,19 @@ public static class DatabaseHelper
             byte[] actual = Rfc2898DeriveBytes.Pbkdf2(password, salt, 100_000, HashAlgorithmName.SHA256, expected.Length);
             bool valid = CryptographicOperations.FixedTimeEquals(actual, expected)
                 && string.Equals(profil.Role, role, StringComparison.OrdinalIgnoreCase);
-            return valid ? (true, profil, "Login berhasil.") : (false, null, "Username, password, atau role salah.");
+            return valid ? (true, profil, "Login berhasil.") : (false, null, PesanLoginSalah);
         }
         catch (Exception ex)
         {
-            return (false, null, $"Database login tidak tersedia: {ex.Message}");
+            CatatanError.Catat(ex); // detail (nama server, jaringan) hanya di log
+            return (false, null, "Database login tidak tersedia: SQL Server belum menyala atau tidak bisa dihubungi.");
         }
     }
+
+    public const string PesanLoginSalah = "Username, password, atau role salah.";
+
+    /// <summary>True bila akun demo admin masih memakai password bawaan "admin".</summary>
+    public static bool AdminMasihPasswordDemo() => Autentikasi("admin", "admin", "admin").Sukses;
 
     public static List<ProfilPengguna> AmbilSemuaSiswa()
     {

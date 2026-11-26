@@ -62,12 +62,12 @@ public class KonsistensiDataTests
         string path = Path.Combine(Path.GetTempPath(), $"pelita-{Guid.NewGuid():N}.log");
         try
         {
-            Program.CatatError(new InvalidOperationException("uji satu"), path);
-            Program.CatatError(new InvalidOperationException("uji dua"), path);
+            CatatanError.Catat(new InvalidOperationException("uji satu"), path);
+            CatatanError.Catat(new InvalidOperationException("uji dua"), path);
             string isi = File.ReadAllText(path);
             Assert.Contains("uji satu", isi);
             Assert.Contains("uji dua", isi);
-            Program.CatatError(new Exception("x"), Path.Combine(path, "tidak", "ada.log")); // folder tidak ada: tidak boleh melempar
+            CatatanError.Catat(new Exception("x"), Path.Combine(path, "tidak", "ada.log")); // folder tidak ada: tidak boleh melempar
         }
         finally { File.Delete(path); }
     }

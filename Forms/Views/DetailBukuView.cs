@@ -44,7 +44,7 @@ public sealed class DetailBukuView : AppView
 
         var rakKey = Services.PerpustakaanService.RakDari(b);
         var rakCard = new InfoBanner("Catat kode raknya, biar nggak bolak-balik nyari.", p.Yellow, null,
-            $"Petualangan dimulai dari rak {rakKey}.").WithWidth(leftW);
+            $"Petualangan dimulai\ndari rak {rakKey}.").WithWidth(leftW); // baris eksplisit: kode rak (F-01) jangan terpotong di tanda hubung
         left.Add(rakCard);
         body.Add(left);
 
@@ -145,18 +145,24 @@ public sealed class DetailBukuView : AppView
 
         if (!Ctx.IsPetugas)
         {
+            var aktif = b.Tersedia ? null : Ctx.Service.DaftarTransaksi.LastOrDefault(t => t.KodeBuku == b.KodeBuku && Peminjaman.SedangDipinjam(t));
+            bool milikSendiri = aktif != null && aktif.NisPeminjam.Length > 0 && aktif.NisPeminjam == Ctx.Profil.Nis;
             var pinjam = new BrutalButton
             {
-                Text = b.Tersedia ? "Pinjam buku ini" : "Lagi dipinjam siswa lain",
-                Glyph = b.Tersedia ? "↗" : null,
+                Text = b.Tersedia ? "Pinjam buku ini" : milikSendiri ? "Lagi lo pinjam · cek Pinjamanku" : "Lagi dipinjam siswa lain",
+                Glyph = b.Tersedia || milikSendiri ? "↗" : null,
                 Width = inner + Theme.Metrics.Shadow,
-                Enabled = b.Tersedia,
+                Enabled = b.Tersedia || milikSendiri,
             };
             pinjam.Height = pinjam.ButtonHeight + Theme.Metrics.Shadow;
-            pinjam.Click += (_, _) => Ctx.Toast("Silakan ke meja petugas 🙌",
-                $"Ambil \"{b.Judul}\" di rak {b.LokasiRak}, lalu bawa bukunya dan kartu siswa. Petugas yang catat peminjamannya.", p.Yellow);
+            pinjam.Click += (_, _) =>
+            {
+                if (milikSendiri) { Ctx.Navigate("PINJAMANKU"); return; }
+                Ctx.Toast("Silakan ke meja petugas 🙌",
+                    $"Ambil \"{b.Judul}\" di rak {b.LokasiRak}, lalu bawa bukunya dan kartu siswa. Petugas yang catat peminjamannya.", p.Yellow);
+            };
             col.Add(pinjam, S(12));
-            col.Add(UiKit.Text("Ambil bukunya di rak, lalu tunjukkan kartu siswa ke petugas untuk konfirmasi peminjaman.",
+            if (!milikSendiri) col.Add(UiKit.Text("Ambil bukunya di rak, lalu tunjukkan kartu siswa ke petugas untuk konfirmasi peminjaman.",
                 Theme.Fonts.Body(11), p.OnAccent, inner), S(4));
         }
 

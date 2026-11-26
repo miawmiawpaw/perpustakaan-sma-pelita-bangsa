@@ -127,6 +127,22 @@ public static class UiKit
         }
     }
 
+    /// <summary>Rasio kontras WCAG antara dua warna (1–21).</summary>
+    public static double Kontras(Color a, Color b)
+    {
+        static double L(Color c)
+        {
+            static double K(int v) { double x = v / 255.0; return x <= 0.03928 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4); }
+            return 0.2126 * K(c.R) + 0.7152 * K(c.G) + 0.0722 * K(c.B);
+        }
+        double la = L(a), lb = L(b);
+        return (Math.Max(la, lb) + 0.05) / (Math.Min(la, lb) + 0.05);
+    }
+
+    /// <summary>Campuran <paramref name="a"/> sebanyak <paramref name="t"/> di atas <paramref name="b"/> (warna solid).</summary>
+    public static Color Campur(Color a, Color b, double t) => Color.FromArgb(
+        (int)Math.Round(a.R * t + b.R * (1 - t)), (int)Math.Round(a.G * t + b.G * (1 - t)), (int)Math.Round(a.B * t + b.B * (1 - t)));
+
     public static string FormatTanggal(DateTime d) =>
         d.ToString("d MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("id-ID"));
 

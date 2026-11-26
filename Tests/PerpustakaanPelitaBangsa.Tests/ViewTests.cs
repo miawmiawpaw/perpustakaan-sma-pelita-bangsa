@@ -54,6 +54,37 @@ public class ViewTests
         return v;
     }
 
+    /// <summary>Audit F-10: siswa yang sedang meminjam buku itu tidak disebut "siswa lain".</summary>
+    [Fact]
+    public void Detail_BukuYangSedangKitaPinjam_BukanSiswaLain()
+    {
+        Sta(() =>
+        {
+            Theme.Scale = 1f;
+            var (ctx, svc) = Sesi("siswa"); // Alya, NIS 11240, meminjam BK-001
+            using var v = Buat("DETAIL", ctx, svc.DaftarBuku.Single(b => b.KodeBuku == "BK-001"), 1100);
+            var teks = Semua(v).Select(c => c.Text).ToList();
+            Assert.DoesNotContain(teks, t => t.Contains("siswa lain"));
+            Assert.Contains(Semua(v).OfType<BrutalButton>(), b => b.Text.Contains("lo pinjam") && b.Enabled);
+
+            using var lain = Buat("DETAIL", ctx, svc.DaftarBuku.Single(b => b.KodeBuku == "BK-005"), 1100); // dipinjam Raka
+            Assert.Contains(Semua(lain).OfType<BrutalButton>(), b => b.Text.Contains("siswa lain") && !b.Enabled);
+        });
+    }
+
+    /// <summary>Audit U-02: banner tanpa ikon memakai seluruh lebar untuk teksnya.</summary>
+    [Fact]
+    public void Banner_TanpaIkon_TeksSelebarBanner()
+    {
+        Sta(() =>
+        {
+            Theme.Scale = 1f;
+            using var b = new InfoBanner("Teks panjang yang perlu dibungkus mengikuti lebar banner.", Color.Yellow, null, "Judul", flat: true).WithWidth(200);
+            int lebarTeks = b.Body.Controls.OfType<Label>().Max(l => l.MaximumSize.Width);
+            Assert.Equal(200 - b.Padding.Horizontal, lebarTeks);
+        });
+    }
+
     /// <summary>Audit A-01/A-02: teks yang bisa diklik harus bisa dicapai dengan Tab (LinkLabel), bukan Label biasa.</summary>
     [Theory]
     [InlineData("siswa", "BERANDA"), InlineData("siswa", "KATALOG"), InlineData("siswa", "DETAIL"), InlineData("siswa", "PINJAMANKU"), InlineData("siswa", "PROFIL")]

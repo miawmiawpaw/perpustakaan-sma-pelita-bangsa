@@ -24,6 +24,7 @@ public class BrutalTextBox : BrutalPanel
         {
             BorderStyle = BorderStyle.None,
             PlaceholderText = placeholder,
+            AccessibleName = placeholder, // pemanggil dengan label terlihat menimpanya lewat Inner.AccessibleName
             Font = Theme.Fonts.Body(14),
             BackColor = Theme.Current.Surface,
             ForeColor = Theme.Current.Ink,

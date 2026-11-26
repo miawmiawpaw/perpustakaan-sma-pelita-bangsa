@@ -221,7 +221,7 @@ public sealed class MainForm : Form
         var p = Theme.Current;
         var row = new Panel { Width = width, Height = S(24), BackColor = Color.Transparent };
         row.Controls.Add(UiKit.Text("Pelita Pustaka · SMA Pelita Bangsa", Theme.Fonts.Body(11), p.Muted));
-        var help = UiKit.Text("Butuh bantuan? Tanya petugas ↗", Theme.Fonts.Body(11), p.Muted);
+        var help = UiKit.Text("Butuh bantuan? Tanya petugas di meja sirkulasi.", Theme.Fonts.Body(11), p.Muted);
         help.Location = new Point(width - help.PreferredWidth - S(4), 0);
         row.Controls.Add(help);
         return row;

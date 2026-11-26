@@ -71,7 +71,7 @@ public sealed class LoginView : UserControl
         brand.Add(mark);
         brand.Add(UiKit.Text("pelita\npustaka.", Theme.Fonts.Display(22), p.OnBlue));
         col.Add(brand);
-        col.Add(UiKit.Text("CERITA BARU NUNGGUIN LO ✦", Theme.Fonts.Body(11, bold: true), p.Yellow), S(34));
+        col.Add(UiKit.Text("CERITA BARU NUNGGUIN LO ✦", Theme.Fonts.Body(11, bold: true), p.OnBlue), S(34)); // kuning di atas biru hanya 4,0:1
         col.Add(UiKit.Text("Halo! Siap cari\nbacaan hari ini?", Theme.Fonts.Display(34), p.OnBlue, hero.Width - S(60)));
         col.Add(UiKit.Text("Masuk pakai akun sekolah. Cari buku sendiri,\nlalu petugas yang catat peminjamannya.", Theme.Fonts.Body(13), p.OnBlue, hero.Width - S(60)));
         col.Location = new Point(S(28), S(28));
@@ -109,6 +109,7 @@ public sealed class LoginView : UserControl
 
         _form.Add(UiKit.Text("Username", Theme.Fonts.Body(12, bold: true), p.Ink), S(22));
         _user = new BrutalTextBox("NIS atau username", "") { Width = w };
+        _user.Inner.AccessibleName = "Username atau NIS";
         _form.Add(_user, S(6));
         _form.Add(UiKit.Text("Password", Theme.Fonts.Body(12, bold: true), p.Ink), S(14));
         _pass = new BrutalTextBox("Password", "") { Width = w, UseSystemPasswordChar = true };
@@ -123,6 +124,9 @@ public sealed class LoginView : UserControl
 
         string status = _service.DatabaseAktif ? "Database SQL Server terhubung." : "Database belum terhubung, login belum bisa dipakai.";
         _form.Add(UiKit.Text(status, Theme.Fonts.Body(11), p.Muted, w), S(14));
+        if (_service.AkunDemoAktif)
+            _form.Add(new InfoBanner("Akun demo (admin/admin, siswa/siswa) masih aktif. Cocok untuk demo, jangan dipakai untuk data sungguhan.",
+                p.Yellow, "!", flat: true).WithWidth(w), S(8));
         _card.Controls.Add(_form);
         PilihPeran(_role);
         UiKit.Solidkan(this);

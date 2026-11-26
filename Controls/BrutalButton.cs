@@ -21,6 +21,14 @@ public class BrutalButton : Control, IButtonControl
         Font = Theme.Fonts.Body(14, bold: true);
         Height = S(48) + Theme.Metrics.Shadow;
         TabStop = true;
+        AccessibleRole = AccessibleRole.PushButton;
+    }
+
+    protected override void OnTextChanged(EventArgs e)
+    {
+        base.OnTextChanged(e);
+        AccessibleName = Text; // nama untuk screen reader; glyph dekoratif (↗ ✓) tidak ikut dibacakan
+        Invalidate();
     }
 
     public BrutalVariant Variant { get => _variant; set { _variant = value; Invalidate(); } }
@@ -50,7 +58,21 @@ public class BrutalButton : Control, IButtonControl
         return this;
     }
 
-    private (Color fill, Color text) Colors()
+    /// <summary>
+    /// Warna tombol nonaktif: isi dipudarkan ke latar, teks memakai Ink atau Page (mana yang lebih kontras),
+    /// supaya tetap terbaca (≥ 4,5:1) walau jelas tidak aktif.
+    /// </summary>
+    internal static (Color fill, Color text) WarnaNonaktif(Color fill, Color latar, Palette p)
+    {
+        for (double t = 0.35; ; t -= 0.05) // pudarkan lebih jauh sampai teksnya terbaca
+        {
+            var pudar = UiKit.Campur(fill, latar, Math.Max(0, t));
+            var teks = UiKit.Kontras(p.Ink, pudar) >= UiKit.Kontras(p.Page, pudar) ? p.Ink : p.Page;
+            if (t <= 0 || UiKit.Kontras(teks, pudar) >= 4.5) return (pudar, teks);
+        }
+    }
+
+    internal (Color fill, Color text) Colors()
     {
         var p = Theme.Current;
         return _variant switch
@@ -76,8 +98,7 @@ public class BrutalButton : Control, IButtonControl
         var (fill, text) = Colors();
         if (!Enabled)
         {
-            fill = Color.FromArgb(110, fill);
-            text = Color.FromArgb(150, text);
+            (fill, text) = WarnaNonaktif(fill, UiKit.LatarEfektif(Parent), Theme.Current);
             shadow = 0;
         }
         var rect = new RectangleF(off, off, Width - s - S(1), Height - s - S(1));
@@ -86,7 +107,7 @@ public class BrutalButton : Control, IButtonControl
         if (Focused && ShowFocusCues)
         {
             var fr = RectangleF.Inflate(rect, -S(5), -S(5));
-            using var pen = new Pen(text, 1) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dot };
+            using var pen = new Pen(text, S(2)) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dash };
             using var path = BrutalDraw.Rounded(fr, Math.Max(S(2), Radius - S(5)));
             g.DrawPath(pen, path);
         }
@@ -98,7 +119,6 @@ public class BrutalButton : Control, IButtonControl
     protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
     protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
     protected override void OnEnabledChanged(EventArgs e) { base.OnEnabledChanged(e); Invalidate(); }
-    protected override void OnTextChanged(EventArgs e) { base.OnTextChanged(e); Invalidate(); }
 
     protected override bool IsInputKey(Keys keyData) => keyData is Keys.Enter or Keys.Space || base.IsInputKey(keyData);
 
