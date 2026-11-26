@@ -251,7 +251,13 @@ Kueri DB tidak bermasalah untuk skala ini (tabel kecil, ada indeks di `transaksi
 | F-01 | ✅ Diperbaiki | `HapusBukuAman` menolak buku yang punya riwayat. Baris DB dihapus dulu, baru memori. Kalau DB gagal, buku tetap ada. |
 | F-02 | ✅ Diperbaiki | `SimpanSemua` diganti `Simpan(...)`: kalau DB gagal, perubahan di memori dikembalikan, aksi ditolak dengan pesan, dan `DatabaseAktif` tidak dimatikan diam-diam. |
 | F-03 | ✅ Diperbaiki | `DatabaseHelper.SimpanPerubahan` menulis hanya baris yang berubah, dalam satu `SqlTransaction` (sekaligus menyelesaikan P-01). |
-| Test | ✅ | `DataSafetyTests` (7 test). Total 72/72 lulus. Jalur SQL asli belum diuji otomatis. |
+| Test | ✅ | `DataSafetyTests` (7 test). Total 72/72 lulus. |
+| A-01, A-02 | ✅ Diperbaiki | `UiKit.Link` memakai `LinkLabel` (Tab + Enter); opsi filter Katalog ikut. Urutan Tab: sidebar lalu konten. Test: `Layar_TeksYangBisaDiklikBisaDifokus`. |
+| F-09 | ✅ Diperbaiki | Login dengan username atau NIS (username didahulukan). |
+| F-04, F-05 | ✅ Diperbaiki | `ValidasiBuku` di service untuk tambah dan ubah, termasuk `|` di kategori. |
+| F-08 | ✅ Diperbaiki | Kondisi buku disimpan (`kondisi_kembali`, kolom ke-9 txt), tampil di Laporan dan Pinjamanku. |
+| U-04 | ✅ Diperbaiki | Screenshot 45 diambil ulang; Draft PBO memakai screenshot 31–45 dan hasil uji terbaru. |
+| Test SQL | ✅ | `SqlServerTests` (3 test, opt-in) lulus di database uji `pbo_perpustakaan_test`. Total 94/94. |
 
 ## Kesimpulan
 

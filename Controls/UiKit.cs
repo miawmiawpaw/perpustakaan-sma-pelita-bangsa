@@ -36,11 +36,27 @@ public static class UiKit
         return l;
     }
 
-    public static Label Link(string text, Action onClick, Font? font = null)
+    /// <summary>Tautan teks. LinkLabel (bukan Label) supaya bisa dicapai dengan Tab dan diaktifkan dengan Enter.</summary>
+    public static LinkLabel Link(string text, Action onClick, Font? font = null, Color? color = null)
     {
-        var l = Text(text, font ?? Theme.Fonts.Body(12, bold: true), Theme.Current.Link);
-        l.Cursor = Cursors.Hand;
-        l.Click += (_, _) => onClick();
+        var warna = color ?? Theme.Current.Link;
+        var l = new LinkLabel
+        {
+            Text = text,
+            Font = font ?? Theme.Fonts.Body(12, bold: true),
+            LinkColor = warna,
+            ActiveLinkColor = warna,
+            VisitedLinkColor = warna,
+            LinkBehavior = LinkBehavior.HoverUnderline,
+            BackColor = Color.Transparent,
+            UseCompatibleTextRendering = !text.Any(char.IsSurrogate),
+            AutoSize = true,
+            Margin = new Padding(0),
+            Padding = new Padding(0),
+            TabStop = true,
+            AccessibleRole = AccessibleRole.Link,
+        };
+        l.LinkClicked += (_, _) => onClick();
         return l;
     }
 

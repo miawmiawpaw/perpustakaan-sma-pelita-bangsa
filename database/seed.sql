@@ -23,14 +23,14 @@ INSERT INTO dbo.buku (kode_buku, judul, penulis, lokasi_rak, tersedia, kategori,
 GO
 
 DECLARE @hari DATE = CAST(GETDATE() AS DATE);
-INSERT INTO dbo.transaksi (id_transaksi, kode_buku, judul_buku, nama_peminjam, tanggal_pinjam, tanggal_kembali, status_peminjaman, nis_peminjam) VALUES
-    ('TRX-001', 'BK-003', 'Negeri 5 Menara', 'Alya Putri', CONVERT(varchar(10), DATEADD(day, -30, @hari), 23), CONVERT(varchar(10), DATEADD(day, -23, @hari), 23), 'Dikembalikan', '11240'),
-    ('TRX-002', 'BK-004', 'Filosofi Teras', 'Alya Putri', CONVERT(varchar(10), DATEADD(day, -20, @hari), 23), CONVERT(varchar(10), DATEADD(day, -13, @hari), 23), 'Dikembalikan', '11240'),
-    ('TRX-003', 'BK-001', 'Laskar Pelangi', 'Alya Putri', CONVERT(varchar(10), DATEADD(day, -10, @hari), 23), '-', 'Dipinjam', '11240'),
-    ('TRX-004', 'BK-004', 'Filosofi Teras', 'Bima Pratama', CONVERT(varchar(10), DATEADD(day, -1, @hari), 23), CONVERT(varchar(10), @hari, 23), 'Dikembalikan', '11261'),
-    ('TRX-005', 'BK-005', 'Hujan', 'Raka Saputra', CONVERT(varchar(10), DATEADD(day, -2, @hari), 23), '-', 'Dipinjam', '11189'),
-    ('TRX-006', 'BK-002', 'Bumi Manusia', 'Alya Putri', CONVERT(varchar(10), @hari, 23), '-', 'Dipinjam', '11240'),
-    ('TRX-007', 'BK-003', 'Negeri 5 Menara', 'Nadia Azzahra', CONVERT(varchar(10), @hari, 23), '-', 'Dipinjam', '11302');
+INSERT INTO dbo.transaksi (id_transaksi, kode_buku, judul_buku, nama_peminjam, tanggal_pinjam, tanggal_kembali, status_peminjaman, nis_peminjam, kondisi_kembali) VALUES
+    ('TRX-001', 'BK-003', 'Negeri 5 Menara', 'Alya Putri', CONVERT(varchar(10), DATEADD(day, -30, @hari), 23), CONVERT(varchar(10), DATEADD(day, -23, @hari), 23), 'Dikembalikan', '11240', 'Baik'),
+    ('TRX-002', 'BK-004', 'Filosofi Teras', 'Alya Putri', CONVERT(varchar(10), DATEADD(day, -20, @hari), 23), CONVERT(varchar(10), DATEADD(day, -13, @hari), 23), 'Dikembalikan', '11240', 'Baik'),
+    ('TRX-003', 'BK-001', 'Laskar Pelangi', 'Alya Putri', CONVERT(varchar(10), DATEADD(day, -10, @hari), 23), '-', 'Dipinjam', '11240', NULL),
+    ('TRX-004', 'BK-004', 'Filosofi Teras', 'Bima Pratama', CONVERT(varchar(10), DATEADD(day, -1, @hari), 23), CONVERT(varchar(10), @hari, 23), 'Dikembalikan', '11261', 'Baik'),
+    ('TRX-005', 'BK-005', 'Hujan', 'Raka Saputra', CONVERT(varchar(10), DATEADD(day, -2, @hari), 23), '-', 'Dipinjam', '11189', NULL),
+    ('TRX-006', 'BK-002', 'Bumi Manusia', 'Alya Putri', CONVERT(varchar(10), @hari, 23), '-', 'Dipinjam', '11240', NULL),
+    ('TRX-007', 'BK-003', 'Negeri 5 Menara', 'Nadia Azzahra', CONVERT(varchar(10), @hari, 23), '-', 'Dipinjam', '11302', NULL);
 GO
 
 SELECT COUNT(*) AS total_buku FROM dbo.buku;

@@ -78,7 +78,7 @@ public sealed class LaporanView : AppView
                 BrutalTable.Cell(t.NamaPeminjam, t.NisPeminjam),
                 BrutalTable.Cell(t.JudulBuku, t.KodeBuku),
                 BrutalTable.Cell(Tgl(Peminjaman.TanggalPinjam(t), t.TanggalPinjam), bold: false),
-                BrutalTable.Cell(Tgl(kembali, "-"), bold: false),
+                BrutalTable.Cell(Tgl(kembali, "-"), t.KondisiKembali.Length > 0 ? $"Kondisi {t.KondisiKembali.ToLowerInvariant()}" : null, bold: false),
                 new StatusSticker(StatusSticker.DariTransaksi(t, hari)),
             };
         }));

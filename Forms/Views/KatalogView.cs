@@ -184,10 +184,10 @@ public sealed class KatalogView : AppView
     private static Control Opsi(string text, bool aktif, Action klik)
     {
         var p = Theme.Current;
-        var l = UiKit.Text((aktif ? "◉  " : "○  ") + text, Theme.Fonts.Body(12, bold: aktif), aktif ? p.Link : p.Ink);
-        l.Cursor = Cursors.Hand;
+        var l = UiKit.Link((aktif ? "◉  " : "○  ") + text, klik, Theme.Fonts.Body(12, bold: aktif), aktif ? p.Link : p.Ink);
+        l.LinkBehavior = LinkBehavior.NeverUnderline;
+        l.AccessibleName = text;
         l.AccessibleRole = AccessibleRole.RadioButton;
-        l.Click += (_, _) => klik();
         return l;
     }
 

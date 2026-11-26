@@ -32,6 +32,7 @@ BEGIN
         tanggal_kembali VARCHAR(20) NULL DEFAULT '-',
         status_peminjaman VARCHAR(100) NOT NULL,
         nis_peminjam VARCHAR(20) NULL,
+        kondisi_kembali VARCHAR(50) NULL,
         CONSTRAINT fk_transaksi_buku FOREIGN KEY (kode_buku)
             REFERENCES dbo.buku(kode_buku) ON DELETE CASCADE
     );
@@ -59,4 +60,5 @@ IF COL_LENGTH('dbo.pengguna', 'nama_lengkap') IS NULL ALTER TABLE dbo.pengguna A
 IF COL_LENGTH('dbo.pengguna', 'nis') IS NULL ALTER TABLE dbo.pengguna ADD nis VARCHAR(20) NULL;
 IF COL_LENGTH('dbo.pengguna', 'kelas') IS NULL ALTER TABLE dbo.pengguna ADD kelas VARCHAR(20) NULL;
 IF COL_LENGTH('dbo.transaksi', 'nis_peminjam') IS NULL ALTER TABLE dbo.transaksi ADD nis_peminjam VARCHAR(20) NULL;
+IF COL_LENGTH('dbo.transaksi', 'kondisi_kembali') IS NULL ALTER TABLE dbo.transaksi ADD kondisi_kembali VARCHAR(50) NULL;
 GO

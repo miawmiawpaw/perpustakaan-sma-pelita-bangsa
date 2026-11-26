@@ -54,6 +54,28 @@ public class ViewTests
         return v;
     }
 
+    /// <summary>Audit A-01/A-02: teks yang bisa diklik harus bisa dicapai dengan Tab (LinkLabel), bukan Label biasa.</summary>
+    [Theory]
+    [InlineData("siswa", "BERANDA"), InlineData("siswa", "KATALOG"), InlineData("siswa", "DETAIL"), InlineData("siswa", "PINJAMANKU"), InlineData("siswa", "PROFIL")]
+    [InlineData("admin", "SIRKULASI"), InlineData("admin", "KATALOG"), InlineData("admin", "DETAIL"), InlineData("admin", "SISWA"), InlineData("admin", "LAPORAN")]
+    public void Layar_TeksYangBisaDiklikBisaDifokus(string role, string key)
+    {
+        Sta(() =>
+        {
+            Theme.Scale = 1f;
+            var (ctx, svc) = Sesi(role);
+            using var v = Buat(key, ctx, key == "DETAIL" ? svc.DaftarBuku[0] : null, 1100);
+            using var sb = new Sidebar(ctx.User, ctx.Profil) { Height = 900 };
+            // Isi BookCard dikecualikan: klik kartu hanya pintasan mouse, keyboard memakai tombol "Lihat buku" di kartu itu.
+            static bool DalamKartu(Control c) { for (var p = c.Parent; p != null; p = p.Parent) if (p is BookCard) return true; return false; }
+            var bukanTab = Semua(v).Concat(Semua(sb))
+                .Where(c => c is Label && c is not LinkLabel && c.Cursor == Cursors.Hand && !DalamKartu(c))
+                .Select(c => c.Text).ToList();
+            Assert.Empty(bukanTab);
+            Assert.All(Semua(v).Concat(Semua(sb)).OfType<LinkLabel>(), l => Assert.True(l.TabStop, l.Text));
+        });
+    }
+
     [Theory]
     [InlineData("siswa", "BERANDA"), InlineData("siswa", "KATALOG"), InlineData("siswa", "DETAIL"), InlineData("siswa", "PINJAMANKU"), InlineData("siswa", "PROFIL")]
     [InlineData("admin", "SIRKULASI"), InlineData("admin", "KATALOG"), InlineData("admin", "DETAIL"), InlineData("admin", "SISWA"), InlineData("admin", "LAPORAN")]

@@ -131,7 +131,7 @@ public sealed class DialogTambahBuku : BrutalDialog
                 return;
             }
         }
-        if (kode.Contains('|') || judul.Contains('|') || penulis.Contains('|') || rak.Contains('|'))
+        if (new[] { kode, judul, penulis, rak, kategori, tahun }.Any(s => s.Contains('|')))
         {
             TampilkanError("Karakter | tidak boleh dipakai.");
             return;

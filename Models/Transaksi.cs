@@ -62,6 +62,15 @@ public class Transaksi
         set => _nisPeminjam = value?.Trim() ?? string.Empty;
     }
 
+    private string _kondisiKembali = string.Empty;
+
+    /// <summary>Kondisi buku saat diterima petugas ("Baik", "Rusak ringan", "Rusak berat"); kosong selama masih dipinjam.</summary>
+    public string KondisiKembali
+    {
+        get => _kondisiKembali;
+        set => _kondisiKembali = value?.Trim() ?? string.Empty;
+    }
+
     public Transaksi(string idTransaksi, string kodeBuku, string judulBuku, string namaPeminjam,
                      string tanggalPinjam, string tanggalKembali, string statusPeminjaman, string nisPeminjam = "")
     {
@@ -77,7 +86,7 @@ public class Transaksi
 
     public string ToFileFormat()
     {
-        return $"{IdTransaksi}|{KodeBuku}|{JudulBuku}|{NamaPeminjam}|{TanggalPinjam}|{TanggalKembali}|{StatusPeminjaman}|{NisPeminjam}";
+        return $"{IdTransaksi}|{KodeBuku}|{JudulBuku}|{NamaPeminjam}|{TanggalPinjam}|{TanggalKembali}|{StatusPeminjaman}|{NisPeminjam}|{KondisiKembali}";
     }
 
     public static Transaksi? FromFileFormat(string line)
@@ -95,6 +104,6 @@ public class Transaksi
             parts[5].Trim(),
             parts[6].Trim(),
             parts.Length > 7 ? parts[7].Trim() : ""
-        );
+        ) { KondisiKembali = parts.Length > 8 ? parts[8] : "" };
     }
 }

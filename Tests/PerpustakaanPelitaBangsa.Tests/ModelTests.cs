@@ -36,4 +36,17 @@ public class ModelTests
         var t = new Transaksi("TRX-9", "BK-1", "Bumi", "Alya Putri", "2026-11-01", "-", "Dipinjam", "11240");
         Assert.Equal("11240", Transaksi.FromFileFormat(t.ToFileFormat())!.NisPeminjam);
     }
+
+    [Fact]
+    public void Transaksi_Roundtrip9Kolom_KondisiKembali()
+    {
+        var t = new Transaksi("TRX-9", "BK-1", "Bumi", "Alya Putri", "2026-11-01", "2026-11-05", "Dikembalikan", "11240") { KondisiKembali = "Rusak ringan" };
+        var baca = Transaksi.FromFileFormat(t.ToFileFormat())!;
+        Assert.Equal("Rusak ringan", baca.KondisiKembali);
+        Assert.Equal("11240", baca.NisPeminjam);
+    }
+
+    [Fact]
+    public void Transaksi_Baca8Kolom_KondisiKosong() =>
+        Assert.Equal("", Transaksi.FromFileFormat("TRX-1|BK-1|Bumi|Alya|2026-11-01|-|Dipinjam|11240")!.KondisiKembali);
 }

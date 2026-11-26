@@ -40,7 +40,8 @@ public static class DemoData
             var b = buku.Single(x => x.KodeBuku == kode);
             var p = akun[nisIdx].Item1;
             return new Transaksi($"TRX-{no:D3}", kode, b.Judul, p.NamaLengkap, Tgl(pinjam),
-                kembali is int k ? Tgl(k) : "-", kembali is null ? "Dipinjam" : "Dikembalikan", p.Nis);
+                kembali is int k ? Tgl(k) : "-", kembali is null ? "Dipinjam" : "Dikembalikan", p.Nis)
+                { KondisiKembali = kembali is null ? "" : "Baik" };
         }
 
         var transaksi = new List<Transaksi>

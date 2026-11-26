@@ -2,6 +2,22 @@
 
 All notable project changes are recorded here. This project has no tagged releases yet.
 
+## 2026-11-26 — Audit priority 2
+
+### Added
+
+- The circulation desk now saves the book's condition on return (good, light damage, heavy damage) in `transaksi.kondisi_kembali` and the 9th column of `transaksi.txt`. It shows in Laporan and the Pinjamanku history.
+- Students can log in with their NIS as well as their username.
+- Opt-in SQL Server integration tests (`PERPUSTAKAAN_TEST_SQLSERVER`) for login, borrow/return persistence, and book deletion. They refuse to run against `pbo_perpustakaan`.
+- The app creates the `buku` and `transaksi` tables when they are missing, so an empty database works.
+
+### Fixed
+
+- Text links ("Keluar akun", "Ganti siswa", "← Kembali ke katalog", "Lihat semua", "Reset", toast close) and the Katalog filter options can be reached with Tab and activated with Enter.
+- Tab order goes sidebar first, then content. Before, activating the window focused the first input in the content and scrolled the page down.
+- Book validation (required fields, no `|` in any field including category) now runs in the service, not only in the dialog.
+- Screenshot 45 shows the finished circulation desk, and the UAS draft lists the current screenshots and test results.
+
 ## 2026-11-26 — Data safety fixes from the audit
 
 ### Fixed

@@ -175,12 +175,20 @@ public class PerpustakaanService
         File.WriteAllLines(path, lines);
     }
 
+    /// <summary>Field wajib terisi dan tidak ada '|' (pemisah kolom di buku.txt). Null = valid.</summary>
+    private static string? ValidasiBuku(string kode, string judul, string penulis, string rak, string kategori, string tahun, string foto)
+    {
+        foreach (var (nilai, nama) in new[] { (kode, "Kode buku"), (judul, "Judul buku"), (penulis, "Nama penulis"), (rak, "Lokasi rak") })
+            if (string.IsNullOrWhiteSpace(nilai)) return $"{nama} tidak boleh kosong.";
+        if (new[] { kode, judul, penulis, rak, kategori, tahun, foto }.Any(s => s?.Contains('|') == true))
+            return "Karakter | tidak boleh dipakai.";
+        return null;
+    }
+
     public (bool Sukses, string Pesan) TambahBuku(Buku baru)
     {
-        if (string.IsNullOrWhiteSpace(baru.KodeBuku))
-            return (false, "Kode buku tidak boleh kosong.");
-        if (string.IsNullOrWhiteSpace(baru.Judul))
-            return (false, "Judul buku tidak boleh kosong.");
+        if (ValidasiBuku(baru.KodeBuku, baru.Judul, baru.Penulis, baru.LokasiRak, baru.Kategori, baru.Tahun, baru.FotoPath) is string salah)
+            return (false, salah);
 
         if (DaftarBuku.Any(b => b.KodeBuku.Equals(baru.KodeBuku, StringComparison.OrdinalIgnoreCase)))
             return (false, $"Buku dengan kode '{baru.KodeBuku}' sudah terdaftar.");
@@ -195,6 +203,7 @@ public class PerpustakaanService
     {
         var buku = DaftarBuku.FirstOrDefault(b => b.KodeBuku.Equals(kodeBuku, StringComparison.OrdinalIgnoreCase));
         if (buku == null) return (false, "Buku tidak ditemukan.");
+        if (ValidasiBuku(kodeBuku, judul, penulis, rak, kategori, tahun, fotoPath) is string salah) return (false, salah);
         var lama = (buku.Judul, buku.Penulis, buku.LokasiRak, buku.Kategori, buku.Tahun, buku.FotoPath);
         buku.Judul = judul;
         buku.Penulis = penulis;
@@ -271,7 +280,7 @@ public class PerpustakaanService
         return (true, $"Buku '{buku.Judul}' berhasil dipinjam atas nama {siswa.NamaLengkap}. ID: {idTrx}", trx);
     }
 
-    public (bool Sukses, string Pesan, long Denda) KembalikanBuku(string kodeBuku)
+    public (bool Sukses, string Pesan, long Denda) KembalikanBuku(string kodeBuku, string kondisi = "Baik")
     {
         var buku = DaftarBuku.FirstOrDefault(b => b.KodeBuku.Equals(kodeBuku, StringComparison.OrdinalIgnoreCase));
         if (buku == null) return (false, "Buku tidak ditemukan.", 0);
@@ -284,11 +293,12 @@ public class PerpustakaanService
         DateTime today = HariIni();
         long denda = (long)Peminjaman.HariTerlambat(trx, today) * DendaPerHari;
 
-        var lama = (trx.TanggalKembali, trx.StatusPeminjaman);
+        var lama = (trx.TanggalKembali, trx.StatusPeminjaman, trx.KondisiKembali);
         trx.TanggalKembali = today.ToString("yyyy-MM-dd");
         trx.StatusPeminjaman = denda > 0 ? $"Dikembalikan (Denda: Rp {denda:N0})" : "Dikembalikan";
+        trx.KondisiKembali = kondisi;
         buku.Tersedia = true;
-        void Batal() { (trx.TanggalKembali, trx.StatusPeminjaman) = lama; buku.Tersedia = false; }
+        void Batal() { (trx.TanggalKembali, trx.StatusPeminjaman, trx.KondisiKembali) = lama; buku.Tersedia = false; }
         if (Simpan(Batal, new[] { buku }, new[] { trx }) is string gagal) return (false, gagal, 0);
 
         string pesan = denda > 0

@@ -210,10 +210,11 @@ public sealed class SirkulasiView : AppView
         btn.Click += (_, _) =>
         {
             var t = _trx!;
-            var res = svc.KembalikanBuku(t.KodeBuku);
+            string kondisiDipilih = (kondisi.SelectedItem as string ?? "Baik").Split(" — ")[0];
+            var res = svc.KembalikanBuku(t.KodeBuku, kondisiDipilih);
             if (!res.Sukses) { Ctx.Toast("Belum bisa dicatat", res.Pesan, p.Pink); return; }
             Ctx.Toast(res.Denda > 0 ? "Buku kembali, ada denda" : "Buku sudah kembali ✓",
-                $"{t.JudulBuku} · {t.NamaPeminjam}" + (res.Denda > 0 ? $" · denda Rp {res.Denda:N0}" : " · tepat waktu"), res.Denda > 0 ? p.Yellow : p.Mint);
+                $"{t.JudulBuku} · {t.NamaPeminjam} · kondisi {kondisiDipilih.ToLowerInvariant()}" + (res.Denda > 0 ? $" · denda Rp {res.Denda:N0}" : " · tepat waktu"), res.Denda > 0 ? p.Yellow : p.Mint);
             _trx = null; _cariKembali = ""; _fokus = null;
             Rebuild();
         };

@@ -204,8 +204,7 @@ public static class ToastCard
         col.Add(UiKit.Text(judul, Theme.Fonts.Display(19), Theme.Current.OnAccent, width - S(80)));
         col.Add(UiKit.Text(detail, Theme.Fonts.Body(12), Theme.Current.OnAccent, width - S(80)));
         card.Controls.Add(col);
-        var close = UiKit.Link("✕", () => { host.Controls.Remove(card); card.Dispose(); }, Theme.Fonts.Body(16, bold: true));
-        close.ForeColor = Theme.Current.OnAccent;
+        var close = UiKit.Link("✕", () => { host.Controls.Remove(card); card.Dispose(); }, Theme.Fonts.Body(16, bold: true), Theme.Current.OnAccent);
         close.AccessibleName = "Tutup notifikasi";
         card.Controls.Add(close);
         card.Height = col.GetPreferredSize(new Size(width - S(80), 0)).Height + card.Padding.Vertical;

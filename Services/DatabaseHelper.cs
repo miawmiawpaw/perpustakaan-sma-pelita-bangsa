@@ -17,6 +17,31 @@ public static class DatabaseHelper
     {
         using var conn = new SqlConnection(ConnectionString);
         conn.Open();
+        // Sama seperti database/schema.sql, supaya database kosong (mis. database uji) langsung bisa dipakai.
+        Exec(conn, @"IF OBJECT_ID(N'dbo.buku', N'U') IS NULL
+            CREATE TABLE dbo.buku (
+                kode_buku VARCHAR(20) NOT NULL PRIMARY KEY,
+                judul VARCHAR(255) NOT NULL,
+                penulis VARCHAR(150) NOT NULL,
+                lokasi_rak VARCHAR(100) NOT NULL,
+                tersedia BIT NOT NULL DEFAULT 1,
+                kategori VARCHAR(50) NULL DEFAULT 'Umum',
+                tahun VARCHAR(10) NULL DEFAULT '',
+                foto_path VARCHAR(255) NULL
+            );");
+        Exec(conn, @"IF OBJECT_ID(N'dbo.transaksi', N'U') IS NULL
+            CREATE TABLE dbo.transaksi (
+                id_transaksi VARCHAR(20) NOT NULL PRIMARY KEY,
+                kode_buku VARCHAR(20) NOT NULL,
+                judul_buku VARCHAR(255) NOT NULL,
+                nama_peminjam VARCHAR(150) NOT NULL,
+                tanggal_pinjam VARCHAR(20) NOT NULL,
+                tanggal_kembali VARCHAR(20) NULL DEFAULT '-',
+                status_peminjaman VARCHAR(100) NOT NULL,
+                nis_peminjam VARCHAR(20) NULL,
+                kondisi_kembali VARCHAR(50) NULL,
+                CONSTRAINT fk_transaksi_buku FOREIGN KEY (kode_buku) REFERENCES dbo.buku(kode_buku) ON DELETE CASCADE
+            );");
         Exec(conn, @"IF OBJECT_ID(N'dbo.pengguna', N'U') IS NULL
             CREATE TABLE dbo.pengguna (
                 username VARCHAR(64) PRIMARY KEY,
@@ -30,6 +55,7 @@ public static class DatabaseHelper
         Exec(conn, "IF COL_LENGTH('dbo.pengguna', 'nis') IS NULL ALTER TABLE dbo.pengguna ADD nis VARCHAR(20) NULL;");
         Exec(conn, "IF COL_LENGTH('dbo.pengguna', 'kelas') IS NULL ALTER TABLE dbo.pengguna ADD kelas VARCHAR(20) NULL;");
         Exec(conn, "IF COL_LENGTH('dbo.transaksi', 'nis_peminjam') IS NULL ALTER TABLE dbo.transaksi ADD nis_peminjam VARCHAR(20) NULL;");
+        Exec(conn, "IF COL_LENGTH('dbo.transaksi', 'kondisi_kembali') IS NULL ALTER TABLE dbo.transaksi ADD kondisi_kembali VARCHAR(50) NULL;");
 
         // Akun demo hanya dibuat untuk database baru (tabel pengguna kosong); --reset-demo membuat ulang semuanya.
         using var count = new SqlCommand("SELECT COUNT(*) FROM pengguna;", conn);
@@ -78,8 +104,10 @@ public static class DatabaseHelper
         {
             using var conn = new SqlConnection(ConnectionString);
             conn.Open();
-            using var cmd = new SqlCommand(@"SELECT password_hash, salt, username, role, nama_lengkap, nis, kelas
-                FROM pengguna WHERE username = @u;", conn);
+            // Siswa boleh masuk dengan username atau NIS; kecocokan username didahulukan.
+            using var cmd = new SqlCommand(@"SELECT TOP 1 password_hash, salt, username, role, nama_lengkap, nis, kelas
+                FROM pengguna WHERE username = @u OR nis = @u
+                ORDER BY CASE WHEN username = @u THEN 0 ELSE 1 END;", conn);
             cmd.Parameters.AddWithValue("@u", username);
             using var r = cmd.ExecuteReader();
             if (!r.Read()) return (false, null, "Username atau password salah.");
@@ -143,10 +171,11 @@ public static class DatabaseHelper
         var list = new List<Transaksi>();
         using var conn = new SqlConnection(ConnectionString);
         conn.Open();
-        using var cmd = new SqlCommand("SELECT id_transaksi, kode_buku, judul_buku, nama_peminjam, tanggal_pinjam, tanggal_kembali, status_peminjaman, nis_peminjam FROM transaksi;", conn);
+        using var cmd = new SqlCommand("SELECT id_transaksi, kode_buku, judul_buku, nama_peminjam, tanggal_pinjam, tanggal_kembali, status_peminjaman, nis_peminjam, kondisi_kembali FROM transaksi;", conn);
         using var r = cmd.ExecuteReader();
         while (r.Read())
-            list.Add(new Transaksi(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4), r.GetString(5), r.GetString(6), r.IsDBNull(7) ? "" : r.GetString(7)));
+            list.Add(new Transaksi(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4), r.GetString(5), r.GetString(6), r.IsDBNull(7) ? "" : r.GetString(7))
+                { KondisiKembali = r.IsDBNull(8) ? "" : r.GetString(8) });
         return list;
     }
 
@@ -172,10 +201,10 @@ public static class DatabaseHelper
 
     private static void SimpanTransaksi(SqlConnection conn, SqlTransaction? tx, Transaksi t)
     {
-        const string sql = @"UPDATE transaksi SET kode_buku=@k, judul_buku=@j, nama_peminjam=@p, tanggal_pinjam=@tp, tanggal_kembali=@tk, status_peminjaman=@s, nis_peminjam=@n WHERE id_transaksi=@id;
-                             IF @@ROWCOUNT = 0 INSERT INTO transaksi (id_transaksi, kode_buku, judul_buku, nama_peminjam, tanggal_pinjam, tanggal_kembali, status_peminjaman, nis_peminjam) VALUES (@id,@k,@j,@p,@tp,@tk,@s,@n);";
+        const string sql = @"UPDATE transaksi SET kode_buku=@k, judul_buku=@j, nama_peminjam=@p, tanggal_pinjam=@tp, tanggal_kembali=@tk, status_peminjaman=@s, nis_peminjam=@n, kondisi_kembali=@kk WHERE id_transaksi=@id;
+                             IF @@ROWCOUNT = 0 INSERT INTO transaksi (id_transaksi, kode_buku, judul_buku, nama_peminjam, tanggal_pinjam, tanggal_kembali, status_peminjaman, nis_peminjam, kondisi_kembali) VALUES (@id,@k,@j,@p,@tp,@tk,@s,@n,@kk);";
         using var cmd = new SqlCommand(sql, conn, tx);
-        cmd.Parameters.AddWithValue("@id", t.IdTransaksi); cmd.Parameters.AddWithValue("@k", t.KodeBuku); cmd.Parameters.AddWithValue("@j", t.JudulBuku); cmd.Parameters.AddWithValue("@p", t.NamaPeminjam); cmd.Parameters.AddWithValue("@tp", t.TanggalPinjam); cmd.Parameters.AddWithValue("@tk", t.TanggalKembali); cmd.Parameters.AddWithValue("@s", t.StatusPeminjaman); cmd.Parameters.AddWithValue("@n", NullIfEmpty(t.NisPeminjam));
+        cmd.Parameters.AddWithValue("@id", t.IdTransaksi); cmd.Parameters.AddWithValue("@k", t.KodeBuku); cmd.Parameters.AddWithValue("@j", t.JudulBuku); cmd.Parameters.AddWithValue("@p", t.NamaPeminjam); cmd.Parameters.AddWithValue("@tp", t.TanggalPinjam); cmd.Parameters.AddWithValue("@tk", t.TanggalKembali); cmd.Parameters.AddWithValue("@s", t.StatusPeminjaman); cmd.Parameters.AddWithValue("@n", NullIfEmpty(t.NisPeminjam)); cmd.Parameters.AddWithValue("@kk", NullIfEmpty(t.KondisiKembali));
         cmd.ExecuteNonQuery();
     }
 

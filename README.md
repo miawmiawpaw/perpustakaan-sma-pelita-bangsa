@@ -54,6 +54,10 @@ Siswa:   11302 / siswa        Nadia Azzahra, X IPA 1
 Siswa:   11189 / siswa        Raka Saputra, XII IPA 1
 ```
 
+Siswa juga bisa masuk dengan NIS, misalnya `11240 / siswa` untuk Alya Putri.
+
+Aplikasi membuat tabel yang belum ada dan menambahkan kolom baru (mis. `transaksi.kondisi_kembali`) secara otomatis saat start.
+
 Untuk mengembalikan data demo (buku, transaksi, akun) dengan tanggal yang dihitung dari hari ini, supaya status "Telat nih" dan "Masih 7 hari" muncul saat demo:
 
 ```powershell
@@ -95,6 +99,15 @@ Unit test (model, aturan tanggal, data demo, service, tema, dan layar UI untuk k
 ```powershell
 dotnet test Tests/PerpustakaanPelitaBangsa.Tests
 ```
+
+Test integrasi SQL Server dilewati kecuali `PERPUSTAKAAN_TEST_SQLSERVER` diisi. Arahkan ke database uji yang **terpisah**, karena setiap test mengisi ulang database itu dengan data demo. Test menolak berjalan di `pbo_perpustakaan`.
+
+```powershell
+$env:PERPUSTAKAAN_TEST_SQLSERVER = "Server=.\SQLEXPRESS;Database=pbo_perpustakaan_test;Trusted_Connection=True;TrustServerCertificate=True;"
+dotnet test Tests/PerpustakaanPelitaBangsa.Tests
+```
+
+Database uji cukup dibuat kosong (`CREATE DATABASE pbo_perpustakaan_test;`), karena tabelnya dibuat otomatis.
 
 Etalase komponen UI (bandingkan dengan Figma "Etalase status antarmuka"):
 

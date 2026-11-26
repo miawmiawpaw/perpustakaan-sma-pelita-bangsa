@@ -83,17 +83,27 @@ public class DataSafetyTests
     }
 
     [Fact]
+    public void Kembali_MenyimpanKondisiBuku()
+    {
+        var (svc, _) = Buat();
+        var res = svc.KembalikanBuku("BK-001", "Rusak ringan");
+        Assert.True(res.Sukses, res.Pesan);
+        Assert.Equal("Rusak ringan", svc.DaftarTransaksi.Single(t => t.IdTransaksi == "TRX-003").KondisiKembali);
+    }
+
+    [Fact]
     public void Kembali_SaatDbGagal_PinjamanTetapAktif()
     {
         var (svc, _) = Buat();
         DbGagal(svc);
 
-        var res = svc.KembalikanBuku("BK-001");
+        var res = svc.KembalikanBuku("BK-001", "Rusak berat");
 
         Assert.False(res.Sukses);
         var trx = svc.DaftarTransaksi.Single(t => t.IdTransaksi == "TRX-003");
         Assert.Equal("Dipinjam", trx.StatusPeminjaman);
         Assert.Equal("-", trx.TanggalKembali);
+        Assert.Equal("", trx.KondisiKembali);
         Assert.False(svc.DaftarBuku.Single(b => b.KodeBuku == "BK-001").Tersedia);
     }
 
@@ -109,6 +119,33 @@ public class DataSafetyTests
         var b = svc.DaftarBuku.Single(x => x.KodeBuku == "BK-009");
         Assert.Equal("Sejarah Indonesia Modern", b.Judul);
         Assert.Equal("M.C. Ricklefs", b.Penulis);
+    }
+
+    // Audit F-04/F-05: validasi di service, bukan hanya di dialog.
+    [Theory]
+    [InlineData("BK-099", "Judul", "Penulis", "N-01", "Fiksi|Baru", "2020")]
+    [InlineData("BK-099", "Judul", "", "N-01", "Umum", "2020")]
+    [InlineData("BK-099", "Judul", "Penulis", "", "Umum", "2020")]
+    [InlineData("BK-099", "Judul", "Penulis", "N-01", "Umum", "20|20")]
+    public void Tambah_DataTidakValid_Ditolak(string kode, string judul, string penulis, string rak, string kategori, string tahun)
+    {
+        var (svc, _) = Buat();
+        var res = svc.TambahBuku(new Buku(kode, judul, penulis, rak, true, kategori, tahun));
+        Assert.False(res.Sukses);
+        Assert.DoesNotContain(svc.DaftarBuku, b => b.KodeBuku == "BK-099");
+    }
+
+    [Theory]
+    [InlineData("", "Penulis", "N-01", "Umum")]
+    [InlineData("Judul", "Penulis", "N-01", "Umum|X")]
+    public void Ubah_DataTidakValid_DitolakDanTidakBerubah(string judul, string penulis, string rak, string kategori)
+    {
+        var (svc, _) = Buat();
+        var res = svc.UbahBuku("BK-009", judul, penulis, rak, kategori, "2008");
+        Assert.False(res.Sukses);
+        var b = svc.DaftarBuku.Single(x => x.KodeBuku == "BK-009");
+        Assert.Equal("Sejarah Indonesia Modern", b.Judul);
+        Assert.Equal("Sejarah", b.Kategori);
     }
 
     [Fact]

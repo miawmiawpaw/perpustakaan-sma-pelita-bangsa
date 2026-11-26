@@ -175,6 +175,10 @@ public sealed class MainForm : Form
 
         Controls.Add(_workspace);
         Controls.Add(_sidebar);
+        // Urutan Tab: menu dulu, lalu konten. Juga mencegah fokus awal (saat jendela aktif) jatuh ke input
+        // di konten, yang membuat workspace menggulir ke bawah.
+        _sidebar.TabIndex = 0;
+        _workspace.TabIndex = 1;
         AturShell();
         ResumeLayout(true);
     }

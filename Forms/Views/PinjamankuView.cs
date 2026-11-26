@@ -165,7 +165,7 @@ public sealed class PinjamankuView : AppView
                 BrutalTable.Cell(t.JudulBuku, $"{buku?.Penulis ?? "-"} · {t.IdTransaksi}"),
                 BrutalTable.Cell(Tgl(Peminjaman.TanggalPinjam(t), t.TanggalPinjam), bold: false),
                 BrutalTable.Cell(Tgl(Peminjaman.BatasKembali(t), "-"), bold: false),
-                BrutalTable.Cell(Tgl(kembali, "-")),
+                BrutalTable.Cell(Tgl(kembali, "-"), t.KondisiKembali.Length > 0 ? $"Kondisi {t.KondisiKembali.ToLowerInvariant()}" : null),
                 new StatusSticker(StatusSticker.DariTransaksi(t, hari)),
             };
         }));
