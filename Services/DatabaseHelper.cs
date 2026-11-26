@@ -150,11 +150,15 @@ public static class DatabaseHelper
         return list;
     }
 
-    public static void SimpanBuku(Buku b)
+    /// <summary>Menyimpan baris yang berubah dalam satu transaksi SQL: semuanya tersimpan, atau tidak sama sekali.</summary>
+    public static void SimpanPerubahan(IReadOnlyList<Buku> buku, IReadOnlyList<Transaksi> transaksi)
     {
         using var conn = new SqlConnection(ConnectionString);
         conn.Open();
-        SimpanBuku(conn, null, b);
+        using var tx = conn.BeginTransaction();
+        foreach (var b in buku) SimpanBuku(conn, tx, b);
+        foreach (var t in transaksi) SimpanTransaksi(conn, tx, t);
+        tx.Commit();
     }
 
     private static void SimpanBuku(SqlConnection conn, SqlTransaction? tx, Buku b)
@@ -164,13 +168,6 @@ public static class DatabaseHelper
         using var cmd = new SqlCommand(sql, conn, tx);
         cmd.Parameters.AddWithValue("@k", b.KodeBuku); cmd.Parameters.AddWithValue("@j", b.Judul); cmd.Parameters.AddWithValue("@p", b.Penulis); cmd.Parameters.AddWithValue("@r", b.LokasiRak); cmd.Parameters.AddWithValue("@t", b.Tersedia); cmd.Parameters.AddWithValue("@c", b.Kategori); cmd.Parameters.AddWithValue("@y", b.Tahun); cmd.Parameters.AddWithValue("@f", NullIfEmpty(b.FotoPath));
         cmd.ExecuteNonQuery();
-    }
-
-    public static void SimpanTransaksi(Transaksi t)
-    {
-        using var conn = new SqlConnection(ConnectionString);
-        conn.Open();
-        SimpanTransaksi(conn, null, t);
     }
 
     private static void SimpanTransaksi(SqlConnection conn, SqlTransaction? tx, Transaksi t)

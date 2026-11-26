@@ -20,6 +20,9 @@ public class PerpustakaanService
 
     /// <summary>Penghapus baris buku di database (bisa diganti di test).</summary>
     internal Action<string> HapusBukuDb { get; set; } = DatabaseHelper.HapusBuku;
+
+    /// <summary>Penyimpan baris yang berubah ke database dalam satu transaksi SQL (bisa diganti di test).</summary>
+    internal Action<IReadOnlyList<Buku>, IReadOnlyList<Transaksi>> SimpanDb { get; set; } = DatabaseHelper.SimpanPerubahan;
     public string StatusKoneksiDatabase { get; private set; } = string.Empty;
     public List<ProfilPengguna> DaftarSiswa { get; private set; } = new();
     public bool DataSiswaTersedia => DaftarSiswa.Count > 0;
@@ -131,23 +134,28 @@ public class PerpustakaanService
         }
     }
 
-    public void SimpanSemua()
+    /// <summary>
+    /// Menyimpan baris yang berubah: ke database dulu (satu transaksi SQL), lalu ke file cadangan.
+    /// Kalau database gagal, <paramref name="batal"/> mengembalikan data di memori dan pesan error dikembalikan;
+    /// mode database tidak dimatikan diam-diam, supaya perubahan tidak hanya tersimpan di file lalu tertimpa saat start.
+    /// </summary>
+    private string? Simpan(Action batal, IReadOnlyList<Buku> buku, IReadOnlyList<Transaksi> transaksi)
     {
-        if (!_persist) return;
-        SimpanSemuaKeFile();
         if (DatabaseAktif)
         {
-            try
+            try { SimpanDb(buku, transaksi); }
+            catch (Exception ex)
             {
-                foreach (var b in DaftarBuku) DatabaseHelper.SimpanBuku(b);
-                foreach (var t in DaftarTransaksi) DatabaseHelper.SimpanTransaksi(t);
-            }
-            catch
-            {
-                DatabaseAktif = false;
+                batal();
+                return PesanDbGagal(ex);
             }
         }
+        if (_persist) SimpanSemuaKeFile();
+        return null;
     }
+
+    private static string PesanDbGagal(Exception ex) =>
+        $"Gagal menyimpan ke database, perubahan dibatalkan. Pastikan SQL Server menyala lalu coba lagi. ({ex.Message})";
 
     private void SimpanSemuaKeFile()
     {
@@ -178,7 +186,8 @@ public class PerpustakaanService
             return (false, $"Buku dengan kode '{baru.KodeBuku}' sudah terdaftar.");
 
         DaftarBuku.Add(baru);
-        SimpanSemua();
+        if (Simpan(() => DaftarBuku.Remove(baru), new[] { baru }, Array.Empty<Transaksi>()) is string gagal)
+            return (false, gagal);
         return (true, $"Buku '{baru.Judul}' berhasil ditambahkan.");
     }
 
@@ -186,13 +195,15 @@ public class PerpustakaanService
     {
         var buku = DaftarBuku.FirstOrDefault(b => b.KodeBuku.Equals(kodeBuku, StringComparison.OrdinalIgnoreCase));
         if (buku == null) return (false, "Buku tidak ditemukan.");
+        var lama = (buku.Judul, buku.Penulis, buku.LokasiRak, buku.Kategori, buku.Tahun, buku.FotoPath);
         buku.Judul = judul;
         buku.Penulis = penulis;
         buku.LokasiRak = rak;
         buku.Kategori = kategori;
         buku.Tahun = tahun;
         buku.FotoPath = fotoPath;
-        SimpanSemua();
+        void Batal() => (buku.Judul, buku.Penulis, buku.LokasiRak, buku.Kategori, buku.Tahun, buku.FotoPath) = lama;
+        if (Simpan(Batal, new[] { buku }, Array.Empty<Transaksi>()) is string gagal) return (false, gagal);
         return (true, "Data buku berhasil diperbarui.");
     }
 
@@ -205,14 +216,17 @@ public class PerpustakaanService
         if (!buku.Tersedia)
             return (false, $"Buku '{buku.Judul}' sedang dipinjam. Kembalikan buku terlebih dahulu sebelum dihapus!");
 
-        DaftarBuku.Remove(buku);
+        // Riwayat dipakai laporan dan Pinjamanku; di database FK-nya CASCADE, jadi menghapus buku ikut menghapus riwayatnya.
+        if (DaftarTransaksi.Any(t => t.KodeBuku.Equals(buku.KodeBuku, StringComparison.OrdinalIgnoreCase)))
+            return (false, $"Buku '{buku.Judul}' punya riwayat peminjaman, jadi tidak bisa dihapus supaya riwayat dan laporan tetap utuh.");
+
         if (DatabaseAktif)
         {
-            // SimpanSemua hanya upsert, jadi baris di database harus dihapus terpisah.
             try { HapusBukuDb(buku.KodeBuku); }
-            catch { DatabaseAktif = false; }
+            catch (Exception ex) { return (false, PesanDbGagal(ex)); }
         }
-        SimpanSemua();
+        DaftarBuku.Remove(buku);
+        if (_persist) SimpanSemuaKeFile();
         return (true, $"Buku '{buku.Judul}' berhasil dihapus.");
     }
 
@@ -252,7 +266,8 @@ public class PerpustakaanService
             HariIni().ToString("yyyy-MM-dd"), "-", "Dipinjam", siswa.Nis);
         DaftarTransaksi.Add(trx);
 
-        SimpanSemua();
+        void Batal() { buku.Tersedia = true; DaftarTransaksi.Remove(trx); }
+        if (Simpan(Batal, new[] { buku }, new[] { trx }) is string gagal) return (false, gagal, null);
         return (true, $"Buku '{buku.Judul}' berhasil dipinjam atas nama {siswa.NamaLengkap}. ID: {idTrx}", trx);
     }
 
@@ -269,10 +284,12 @@ public class PerpustakaanService
         DateTime today = HariIni();
         long denda = (long)Peminjaman.HariTerlambat(trx, today) * DendaPerHari;
 
+        var lama = (trx.TanggalKembali, trx.StatusPeminjaman);
         trx.TanggalKembali = today.ToString("yyyy-MM-dd");
         trx.StatusPeminjaman = denda > 0 ? $"Dikembalikan (Denda: Rp {denda:N0})" : "Dikembalikan";
         buku.Tersedia = true;
-        SimpanSemua();
+        void Batal() { (trx.TanggalKembali, trx.StatusPeminjaman) = lama; buku.Tersedia = false; }
+        if (Simpan(Batal, new[] { buku }, new[] { trx }) is string gagal) return (false, gagal, 0);
 
         string pesan = denda > 0
             ? $"Buku '{buku.Judul}' berhasil dikembalikan. Terlambat dikenakan denda Rp {denda:N0}."

@@ -2,6 +2,14 @@
 
 All notable project changes are recorded here. This project has no tagged releases yet.
 
+## 2026-11-26 — Data safety fixes from the audit
+
+### Fixed
+
+- Deleting a book that has borrowing history is now refused. Before, SQL Server's `ON DELETE CASCADE` removed the history, the next save failed silently, and later changes were lost on restart.
+- A database error during borrow, return, add, edit, or delete now cancels the action, restores the in-memory data, and shows an error. Before, the app silently switched to file-only saving.
+- Each action saves only the changed rows, in one SQL transaction, instead of rewriting every book and transaction over separate connections.
+
 ## 2026-11-25 — Figma redesign (Pelita Pustaka)
 
 ### Changed

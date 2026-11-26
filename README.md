@@ -120,7 +120,8 @@ Jika path sumber mengandung spasi/apostrof dan publish gagal dengan `MSB3094`, j
 
 ## Batasan yang diketahui
 
-- Jika SQL Server mati **di tengah** sesi, perubahan berikutnya hanya tersimpan di `buku.txt`/`transaksi.txt` tanpa peringatan. Saat aplikasi dibuka lagi dengan SQL Server menyala, data dari database menimpa file cadangan, sehingga perubahan offline itu hilang.
+- Jika SQL Server mati **di tengah** sesi, aksi pinjam, kembali, tambah, ubah, dan hapus ditolak dengan pesan error, dan data kembali seperti sebelum aksi. Setiap aksi disimpan dalam satu transaksi SQL, lalu disalin ke `buku.txt`/`transaksi.txt` sebagai cadangan.
+- Buku yang punya riwayat peminjaman tidak bisa dihapus, supaya riwayat dan laporan tetap utuh.
 - Akun demo hanya dibuat otomatis jika tabel `pengguna` masih kosong. Untuk mengembalikan semua akun dan data demo, jalankan `--reset-demo`. Perintah ini **menghapus semua** buku, transaksi, dan pengguna di database tujuan.
 
 ## Data dan privasi
