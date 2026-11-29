@@ -1,3 +1,4 @@
+using PerpustakaanPelitaBangsa.Services;
 using System.Runtime.InteropServices;
 
 namespace PerpustakaanPelitaBangsa.Forms.AppShell;
@@ -15,6 +16,16 @@ public sealed class WorkspacePanel : Panel
     {
         DoubleBuffered = true;
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        if (!Profil.Aktif) { base.WndProc(ref m); return; }
+        // WM_PAINT dengan WS_EX_COMPOSITED menggambar seluruh isi; scroll dan roda mouse memicunya.
+        string? jenis = m.Msg switch { 0x000F => "gambar", 0x0115 => "scroll", 0x020A => "roda", _ => null };
+        long t = jenis != null ? Profil.Mulai() : 0;
+        base.WndProc(ref m);
+        if (jenis != null) Profil.Selesai(jenis, t);
     }
 
     protected override CreateParams CreateParams

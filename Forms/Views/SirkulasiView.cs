@@ -9,6 +9,7 @@ namespace PerpustakaanPelitaBangsa.Forms.Views;
 public sealed class SirkulasiView : AppView
 {
     private string _cariSiswa = "", _cariBuku = "", _cariKembali = "", _cariRiwayat = "";
+    private string _kondisi = "Baik";
     private ProfilPengguna? _siswa;
     private Buku? _buku;
     private Transaksi? _trx;
@@ -221,26 +222,33 @@ public sealed class SirkulasiView : AppView
         }
 
         c.Add(Langkah("Kondisi buku saat diterima"), S(14));
-        var kondisi = new ComboBox
+        var pilihKondisi = UiKit.Stack(FlowDirection.LeftToRight, S(10));
+        pilihKondisi.WrapContents = true; pilihKondisi.MaximumSize = new Size(inner, 0);
+        foreach (var k in new[] { "Baik", "Rusak ringan", "Rusak berat" })
         {
-            DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, Font = Theme.Fonts.Body(13),
-            BackColor = p.Surface, ForeColor = p.Ink, Width = inner, AccessibleName = "Kondisi buku",
-        };
-        kondisi.Items.AddRange(new object[] { "Baik — lengkap dan layak baca", "Rusak ringan", "Rusak berat" });
-        kondisi.SelectedIndex = 0;
-        c.Add(kondisi);
+            var chip = new BrutalButton
+            {
+                Text = k, Variant = _kondisi == k ? BrutalVariant.Mint : BrutalVariant.White, Flat = _kondisi != k,
+                ButtonHeight = S(40), Radius = S(20), Font = Theme.Fonts.Body(13, bold: true), AccessibleName = "Kondisi " + k,
+            }.FitText();
+            chip.Click += (_, _) => { _kondisi = k; Rebuild(); };
+            pilihKondisi.Add(chip);
+        }
+        c.Add(pilihKondisi);
+        c.Add(UiKit.Text(_kondisi switch { "Baik" => "Baik — lengkap dan layak baca", "Rusak ringan" => "Rusak ringan — masih bisa dibaca, ada cacat kecil", _ => "Rusak berat — sulit dibaca atau halaman hilang" },
+            Theme.Fonts.Body(12), p.Muted, inner));
 
         var btn = new BrutalButton { Text = "Catat pengembalian", Glyph = "✓", Variant = BrutalVariant.Mint, Width = inner + Theme.Metrics.Shadow, Enabled = _trx != null };
         btn.Height = btn.ButtonHeight + Theme.Metrics.Shadow;
         btn.Click += (_, _) =>
         {
             var t = _trx!;
-            string kondisiDipilih = (kondisi.SelectedItem as string ?? "Baik").Split(" — ")[0];
+            string kondisiDipilih = _kondisi;
             var res = svc.KembalikanBuku(t.KodeBuku, kondisiDipilih);
             if (!res.Sukses) { Ctx.Toast("Belum bisa dicatat", res.Pesan, p.Pink); return; }
             Ctx.Toast(res.Denda > 0 ? "Buku kembali, ada denda" : "Buku sudah kembali ✓",
                 $"{t.JudulBuku} · {t.NamaPeminjam} · kondisi {kondisiDipilih.ToLowerInvariant()}" + (res.Denda > 0 ? $" · denda Rp {res.Denda:N0}" : " · tepat waktu"), res.Denda > 0 ? p.Yellow : p.Mint);
-            _trx = null; _cariKembali = ""; _fokus = "kembali";
+            _trx = null; _cariKembali = ""; _kondisi = "Baik"; _fokus = "kembali";
             Rebuild();
         };
         _input["catat-kembali"] = btn;

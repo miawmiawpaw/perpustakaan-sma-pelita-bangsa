@@ -181,13 +181,53 @@ public sealed class KatalogView : AppView
         };
         col.Add(rak, S(6));
 
-        var tip = new InfoBanner("F = Fiksi, N = Nonfiksi.\nKode lengkap ada di detail buku.", p.Yellow, null, "Biar nggak nyasar ↗", flat: true).WithWidth(inner);
-        col.Add(tip, S(18));
+        col.Add(KartuPetunjuk(inner), S(18));
 
         col.Location = new Point(panel.Padding.Left, panel.Padding.Top);
         panel.Controls.Add(col);
         panel.Height = col.GetPreferredSize(Size.Empty).Height + panel.Padding.Vertical;
         return panel;
+    }
+
+    /// <summary>Kartu kuning "Biar nggak nyasar": arti huruf F dan N di kode buku.</summary>
+    private static Control KartuPetunjuk(int width)
+    {
+        var p = Theme.Current;
+        int pad = S(16), kotak = S(30);
+        var kartu = new BrutalPanel { Fill = p.Yellow, Border = false, Shadow = 0, Radius = S(18), Width = width, ContentPadding = new Padding(pad) };
+        int y = pad;
+
+        var judul = UiKit.Text("Biar nggak nyasar", Theme.Fonts.Body(14, bold: true), p.OnAccent, width - 2 * pad - kotak - S(8));
+        judul.Location = new Point(pad, y + Math.Max(0, (kotak - judul.PreferredHeight) / 2));
+        kartu.Controls.Add(judul);
+
+        var panah = new BrutalPanel { Fill = Color.White, Shadow = 0, Radius = kotak / 2, Size = new Size(kotak, kotak), ContentPadding = new Padding(0) };
+        var tanda = UiKit.Text("↗", Theme.Fonts.Body(14, bold: true), Color.Black);
+        tanda.Location = new Point((kotak - tanda.PreferredWidth) / 2, (kotak - tanda.PreferredHeight) / 2);
+        panah.Controls.Add(tanda);
+        panah.Location = new Point(width - pad - kotak, y);
+        kartu.Controls.Add(panah);
+        y += Math.Max(kotak, judul.PreferredHeight) + S(14);
+
+        foreach (var (huruf, arti) in new[] { ("F", "Fiksi"), ("N", "Nonfiksi") })
+        {
+            var b = new BrutalPanel { Fill = Color.White, Shadow = 0, Radius = S(8), Size = new Size(kotak, kotak), ContentPadding = new Padding(0) };
+            var h = UiKit.Text(huruf, Theme.Fonts.Display(13), Color.Black);
+            h.Location = new Point((kotak - h.PreferredWidth) / 2, (kotak - h.PreferredHeight) / 2);
+            b.Controls.Add(h);
+            b.Location = new Point(pad, y);
+            kartu.Controls.Add(b);
+            var t = UiKit.Text(arti, Theme.Fonts.Body(14, bold: true), p.OnAccent);
+            t.Location = new Point(pad + kotak + S(12), y + (kotak - t.PreferredHeight) / 2);
+            kartu.Controls.Add(t);
+            y += kotak + S(8);
+        }
+
+        var ket = UiKit.Text("Kode lengkap ada di detail buku.", Theme.Fonts.Body(12), p.OnAccent, width - 2 * pad);
+        ket.Location = new Point(pad, y + S(6));
+        kartu.Controls.Add(ket);
+        kartu.Height = ket.Bottom + pad;
+        return kartu;
     }
 
     private static Control Opsi(string text, bool aktif, Action klik)

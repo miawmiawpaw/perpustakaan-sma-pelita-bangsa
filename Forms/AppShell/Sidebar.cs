@@ -27,11 +27,10 @@ public sealed class Sidebar : BrutalPanel
 
         // Brand
         var brand = UiKit.Stack(FlowDirection.LeftToRight, 10);
-        var mark = new BrutalPanel { Fill = p.Yellow, Radius = S(12), Shadow = 0, Size = new Size(S(44), S(48)), ContentPadding = new Padding(0) };
-        var glyph = UiKit.Text("", Theme.Fonts.Icon(24), p.OnAccent);
-        glyph.UseCompatibleTextRendering = false;
-        glyph.Location = new Point(S(9), S(11));
-        mark.Controls.Add(glyph);
+        var mark = new BrutalPanel { Fill = p.Yellow, Radius = S(12), Shadow = 0, Size = new Size(S(44), S(48)), ContentPadding = new Padding(Theme.Metrics.Border) };
+        string ikon = ""; var warna = p.OnAccent;
+        // digambar langsung, bukan Label: Label bersolid menutup garis tepi kotak
+        mark.Paint += (_, e) => TextRenderer.DrawText(e.Graphics, ikon, Theme.Fonts.Icon(24), new Rectangle(0, 0, mark.Width, mark.Height), warna, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
         brand.Add(mark);
         brand.Add(UiKit.Text("pelita\npustaka.", Theme.Fonts.Display(22), p.Ink));
         _brand = brand;

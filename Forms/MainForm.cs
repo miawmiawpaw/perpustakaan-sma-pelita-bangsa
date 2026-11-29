@@ -170,7 +170,7 @@ public sealed class MainForm : Form
 
     // ---------- Shell ----------
 
-    private void BangunShell()
+    private void BangunShell(bool sembunyi = false)
     {
         if (_session == null) return;
         SuspendLayout();
@@ -193,6 +193,7 @@ public sealed class MainForm : Form
         // di konten, yang membuat workspace menggulir ke bawah.
         _sidebar.TabIndex = 0;
         _workspace.TabIndex = 1;
+        if (sembunyi) _sidebar.Visible = _workspace.Visible = false; // dimunculkan sekaligus setelah semuanya siap
         AturShell();
         ResumeLayout(true);
     }
@@ -280,6 +281,7 @@ public sealed class MainForm : Form
             _asal = (_key, _key == "KATALOG" ? null : _arg, new Point(-_workspace.AutoScrollPosition.X, -_workspace.AutoScrollPosition.Y));
         }
         _key = key;
+        Profil.Layar = key;
         _arg = arg;
         _sidebar?.SetActive(key == "DETAIL" ? _asal?.Key ?? "KATALOG" : key);
 
@@ -316,14 +318,17 @@ public sealed class MainForm : Form
 
     private void GantiMode()
     {
+        // Bangun dalam keadaan tersembunyi lalu tampilkan sekaligus, supaya tidak terlihat bagian terang dan gelap bercampur.
         Theme.Toggle();
-        BangunShell();
+        BangunShell(sembunyi: true);
         Navigate(_key, _arg);
+        if (_sidebar != null && _workspace != null) _sidebar.Visible = _workspace.Visible = true;
+        Invalidate(true);
     }
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) _resizeDebounce.Dispose();
+        if (disposing) { _resizeDebounce.Dispose(); Profil.Tulis(); }
         base.Dispose(disposing);
     }
 }

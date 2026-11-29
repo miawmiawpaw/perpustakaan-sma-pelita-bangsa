@@ -52,7 +52,10 @@ public class BrutalPanel : Panel
 
     /// <summary>Kotak kartu (tanpa bayangan) dalam koordinat kontrol.</summary>
     protected RectangleF CardRect =>
-        new(0, TopReserve - Lift, Width - Reserve - 1, Height - Reserve - TopReserve - 1);
+        new(0, TopReserve - Lift, Width - Reserve - Cut, Height - Reserve - TopReserve - Cut);
+
+    // Tanpa bayangan, garis 2 px di tepi kanan/bawah terpotong kalau kotak hanya 1 px lebih kecil dari kontrol.
+    private int Cut => Reserve == 0 ? 2 : 1;
 
     protected override void OnPaint(PaintEventArgs e)
     {
