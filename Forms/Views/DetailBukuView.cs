@@ -151,7 +151,7 @@ public sealed class DetailBukuView : AppView
             bool milikSendiri = aktif != null && aktif.NisPeminjam.Length > 0 && aktif.NisPeminjam == Ctx.Profil.Nis;
             var pinjam = new BrutalButton
             {
-                Text = b.Tersedia ? "Pinjam buku ini" : milikSendiri ? "Lagi lo pinjam · cek Pinjamanku" : "Lagi dipinjam siswa lain",
+                Text = b.Tersedia ? "Pinjam buku ini" : milikSendiri ? "Lagi kamu pinjam · cek Pinjamanku" : "Lagi dipinjam siswa lain",
                 Glyph = b.Tersedia || milikSendiri ? "↗" : null,
                 Width = inner + Theme.Metrics.Shadow,
                 Enabled = b.Tersedia || milikSendiri,

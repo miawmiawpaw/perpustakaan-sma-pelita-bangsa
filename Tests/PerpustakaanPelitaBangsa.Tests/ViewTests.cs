@@ -121,7 +121,7 @@ public class ViewTests
             using var v = Buat("DETAIL", ctx, svc.DaftarBuku.Single(b => b.KodeBuku == "BK-001"), 1100);
             var teks = Semua(v).Select(c => c.Text).ToList();
             Assert.DoesNotContain(teks, t => t.Contains("siswa lain"));
-            Assert.Contains(Semua(v).OfType<BrutalButton>(), b => b.Text.Contains("lo pinjam") && b.Enabled);
+            Assert.Contains(Semua(v).OfType<BrutalButton>(), b => b.Text.Contains("kamu pinjam") && b.Enabled);
 
             using var lain = Buat("DETAIL", ctx, svc.DaftarBuku.Single(b => b.KodeBuku == "BK-005"), 1100); // dipinjam Raka
             Assert.Contains(Semua(lain).OfType<BrutalButton>(), b => b.Text.Contains("siswa lain") && !b.Enabled);

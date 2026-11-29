@@ -1,6 +1,8 @@
 # Audit Program — Pelita Pustaka (PerpustakaanPelitaBangsa)
 
-Tanggal: 26 November 2026 · Branch: `figma-redesign` (commit `37c6343`) · Sifat: audit saja, tanpa perubahan kode.
+Tanggal: 26 November 2026 · Branch: `figma-redesign` (diaudit di commit `37c6343`) · Sifat: audit saja, tanpa perubahan kode.
+
+> **Status dokumen:** bagian 1–10 adalah catatan audit apa adanya, kondisi **sebelum** perbaikan. Perbaikannya, temuan yang masih terbuka, skor sesudah perbaikan, dan kesimpulan terbaru ada di bagian "Status perbaikan" paling bawah.
 
 ---
 
@@ -269,11 +271,11 @@ Kueri DB tidak bermasalah untuk skala ini (tabel kecil, ada indeks di `transaksi
 | Temuan baru | ✅ Diperbaiki | Sel tabel tinggi 0 setelah rebuild (isi tabel hilang), label header putih, sorotan fokus sidebar saat jendela dibuka. Ditemukan saat verifikasi di layar. |
 | Test | ✅ | 102/102 lulus (termasuk 3 test SQL). |
 | A-03 | ✅ Diperbaiki | `AccessibleName` pada kotak input (label atau placeholder). |
-| A-04 | ✅ Diperbaiki | `BrutalButton` ber-`AccessibleRole.PushButton` dengan nama = teks tombol. |
+| A-04 | ✅ Diperbaiki | `BrutalButton` ber-`AccessibleRole.PushButton` dengan nama = teks tombol. Pengecekan di aplikasi yang berjalan menunjukkan peran saja belum cukup: tombol baru bisa diaktifkan alat bantu setelah diberi objek aksesibilitas dengan aksi default "Tekan" (diuji di `AksesibilitasTests`). |
 | A-05 | ✅ Diperbaiki | Cincin fokus 2 px putus-putus. |
 | A-06 | ✅ Diperbaiki | Tombol nonaktif ≥ 4,5:1 (diuji di kedua mode); teks kuning kecil di atas biru diganti putih. Placeholder di mode gelap masih redup (warna sistem). |
 | A-07 | ⏭ Tidak diubah | Toast tetap 5 detik; info penting juga ada di tabel/riwayat. |
-| F-10 | ✅ Diperbaiki | "Lagi lo pinjam · cek Pinjamanku" untuk peminjam sendiri. |
+| F-10 | ✅ Diperbaiki | "Lagi kamu pinjam · cek Pinjamanku" untuk peminjam sendiri. |
 | U-01, U-02 | ✅ Diperbaiki | Footer tanpa panah; lebar teks banner tanpa ikon. |
 | U-03 | ✅ Diperbaiki | Font Space Grotesk dan Inter dibundel (OFL). Simbol yang tidak ada di font tetap tergambar lewat fallback GDI+ (dicek). |
 | P-02 | ⏭ Dilewati | Atas keputusan pengguna: manfaat kecil setelah kedip hilang. |
@@ -282,6 +284,46 @@ Kueri DB tidak bermasalah untuk skala ini (tabel kecil, ada indeks di `transaksi
 | S-04, S-05, S-06 | ⏭ Tidak diubah | Bukan bagian roadmap (LOW/INFO untuk aplikasi desktop lokal). |
 | Test | ✅ | 110/110 lulus (termasuk 4 test SQL). |
 
+### Perbaikan setelah audit (di luar roadmap)
+
+| Perubahan | Keterangan |
+|---|---|
+| Kembali dari Detail | Tautan "← Kembali", Esc, atau Alt+← kembali ke layar asal di posisi scroll yang sama. Pencarian, filter, dan halaman Katalog bertahan selama sesi. |
+| Meja sirkulasi dengan keyboard atau pemindai | Hasil tunggal langsung terpilih, fokus pindah siswa → buku → tombol Catat, Enter mencatat. Setelah mencatat, fokus kembali ke kotak siswa. Dicoba dengan ketikan sungguhan di aplikasi. |
+| Preferensi diingat | Mode gelap, ukuran dan posisi jendela, serta peran terakhir di login (`pengaturan.json`). File rusak atau posisi di luar layar memakai pengaturan bawaan. |
+| Bug klik kartu buku | Klik pada sampul, judul, dan teks kartu tidak membuka Detail (hanya pinggir dan tombol). Sudah diperbaiki, ada test-nya. |
+| Bahasa | Sapaan "lo" diganti "kamu" di seluruh teks aplikasi. |
+| Test | 116 test (112 lulus, 4 test SQL dilewati bila `PERPUSTAKAAN_TEST_SQLSERVER` tidak diisi; semuanya lulus saat diisi). |
+
+### Masih terbuka
+
+| ID | Kondisi |
+|---|---|
+| P-04 | Login dan start masih sinkron di UI thread; jendela membeku ±3 detik bila SQL Server mati. |
+| P-05 | Gambar preview di dialog Tambah/Ubah buku tidak di-dispose, dan foto yang sudah disalin tertinggal bila dialog dibatalkan. |
+| S-04 | Belum ada batas percobaan login. |
+| S-05, S-06 | Tidak diubah (LOW/INFO untuk aplikasi desktop lokal). |
+| F-14 | `--test` masih memakai `throw new Exception` (INFO). |
+| Paket | `Microsoft.Data.SqlClient` 6.1.2 (terbaru 7.1.2); bukan masalah keamanan. |
+| Placeholder mode gelap | Teks placeholder kotak input masih redup (warna sistem Windows). |
+
+### Skor sesudah perbaikan
+
+Penilaian ulang oleh penulis dokumen, bukan audit independen kedua. Skor "sebelum" ada di bagian 9.
+
+| Aspek | Sebelum | Sesudah | Alasan |
+|---|---:|---:|---|
+| Functionality | 74 | 88 | Jalur kehilangan data, kontrol palsu, dan login NIS sudah beres; denda dan ketersediaan konsisten. |
+| Code Quality | 72 | 80 | Kode mati dihapus, validasi di service, denda angka. Masih ada beberapa warning analyzer kosmetik. |
+| Architecture | 64 | 70 | Simpan atomik dan teruji; `PerpustakaanService` masih memegang banyak tanggung jawab dan `DatabaseHelper` masih statis. |
+| UI/UX | 74 | 88 | Keyboard, aksesibilitas, font Figma, navigasi kembali, dan alur pemindai. Belum diuji dengan screen reader sungguhan. |
+| Performance | 76 | 80 | Simpan hanya baris yang berubah. P-04 (UI membeku saat DB mati) masih terbuka. |
+| Security | 75 | 80 | Pesan login seragam, detail error hanya di log, peringatan akun demo. Belum ada batas percobaan login atau kelola akun. |
+| Reliability | 55 | 85 | Aksi dibatalkan bila DB gagal, simpan dalam transaksi, tulis file atomik, handler error global. |
+| Testing | 68 | 85 | 116 test termasuk test SQL di database uji dan test perilaku UI. |
+
 ## Kesimpulan
 
-**Needs Improvement.** Untuk demo dan penilaian UAS, aplikasi sudah layak dipakai: alur inti berjalan, tampilannya konsisten, dan test lulus. Sebelum dipakai sungguhan, jalur hapus buku (F-01) dan sinkronisasi database (F-02) wajib diperbaiki karena bisa menghilangkan data tanpa tanda apa pun. Aksesibilitas keyboard (A-01) juga perlu dibenahi.
+**Sebelum perbaikan: Needs Improvement. Sesudah perbaikan: Ready for Use** untuk demo dan penilaian UAS, dengan catatan di bawah.
+
+Tiga masalah terbesar dari audit (kehilangan data saat hapus buku, error database yang ditelan diam-diam, dan tautan yang tidak bisa dipakai dengan keyboard) sudah diperbaiki dan teruji. Untuk pemakaian sungguhan di sekolah, masih perlu: fitur kelola akun dan ganti password (akun demo masih bawaan), batas percobaan login, memindahkan akses database ke luar UI thread (P-04), dan uji dengan screen reader sungguhan.

@@ -28,7 +28,7 @@ All notable project changes are recorded here. This project has no tagged releas
 - The keyboard focus ring on buttons is a 2 px dashed line instead of a 1 px dotted one.
 - Disabled buttons keep their text readable (at least 4.5:1 contrast in light and dark mode).
 - Small yellow text on the blue hero cards is white now (yellow on blue was 4.0:1).
-- A student viewing a book they borrowed sees "Lagi lo pinjam · cek Pinjamanku", which opens Pinjamanku, instead of "Lagi dipinjam siswa lain".
+- A student viewing a book they borrowed sees "Lagi kamu pinjam · cek Pinjamanku", which opens Pinjamanku, instead of "Lagi dipinjam siswa lain".
 - Login shows the same message for an unknown user and a wrong password or role. Database error details go to `error.log` instead of the screen.
 - Info banners without an icon use their full width for text, and the footer help line no longer has an arrow that looked like a link.
 

@@ -22,7 +22,7 @@ public sealed class KatalogView : AppView
 
     private StatusFilter _f = new();
 
-    public override string Judul => Ctx?.IsPetugas == true ? "Katalog buku" : "Cari bacaan lo.";
+    public override string Judul => Ctx?.IsPetugas == true ? "Katalog buku" : "Cari bacaanmu.";
     public override string Subjudul => Ctx?.IsPetugas == true
         ? "Kelola koleksi: tambah, ubah, dan cek status tiap buku."
         : $"{Ctx?.Service.DaftarBuku.Count ?? 0} buku, satu tempat. Cek statusnya sebelum ke rak.";
@@ -42,7 +42,7 @@ public sealed class KatalogView : AppView
         var p = Theme.Current;
         var svc = Ctx.Service;
 
-        var cari = new BrutalTextBox("Cari buku, penulis, atau vibes yang lo mau…", actionText: "Cari buku ↵") { Width = width, Text = _f.Kata };
+        var cari = new BrutalTextBox("Cari buku, penulis, atau vibes yang kamu mau…", actionText: "Cari buku ↵") { Width = width, Text = _f.Kata };
         cari.Submitted += (_, _) => { _f.Kata = cari.Text; _f.Halaman = 0; Rebuild(); };
         col.Add(cari);
 

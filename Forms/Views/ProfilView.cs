@@ -7,7 +7,7 @@ namespace PerpustakaanPelitaBangsa.Forms.Views;
 public sealed class ProfilView : AppView
 {
     public override string Judul => "Profil";
-    public override string Subjudul => "Data keanggotaan lo di perpustakaan.";
+    public override string Subjudul => "Data keanggotaanmu di perpustakaan.";
 
     protected override void Bangun(FlowLayoutPanel col, int width)
     {

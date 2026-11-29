@@ -16,7 +16,7 @@ Prinsip utama:
 2. **Warna = makna.** Setiap warna punya peran tetap (lihat bagian 2.2). Jangan memakai warna hanya untuk hiasan.
 3. **Status tidak bergantung warna.** Selalu pasangkan warna + teks + simbol.
 4. **Satu aksi utama per area.** Biru = aksi utama, kuning = aksi/CTA sekunder di katalog dan hero.
-5. **Bahasa santai tapi jelas.** Siswa disapa dengan "lo"; petugas dengan bahasa netral dan ringkas.
+5. **Bahasa santai tapi jelas.** Siswa disapa dengan "kamu"; petugas dengan bahasa netral dan ringkas.
 6. **Dua peran, satu sistem.** Ruang Siswa dan Ruang Petugas memakai komponen yang sama; yang berbeda hanya isi navigasi dan konten.
 
 ---
@@ -99,7 +99,7 @@ Skala (estimasi):
 | -------------- | -------------------- | ------------ | ---------------------------------------------------------- |
 | Display angka  | 32 / 40              | 700          | "18", "02" di kartu statistik                              |
 | H1 halaman     | 40 / 48              | 700          | "Meja sirkulasi", "Pinjamanku"                             |
-| H2 section     | 24 / 32              | 700          | "Lagi lo baca", "Riwayat terbaru"                          |
+| H2 section     | 24 / 32              | 700          | "Lagi kamu baca", "Riwayat terbaru"                          |
 | H3 judul kartu | 20 / 28              | 700          | "Laskar Pelangi", "Catat peminjaman"                       |
 | Body           | 14 / 20              | 400          | Subjudul halaman, isi banner                               |
 | Label / tombol | 14 / 20              | 600          | Tombol, item menu                                          |
@@ -296,17 +296,17 @@ Tombol bulat 32–40, border 2. Aktif: latar `ink`, teks putih. Panah kiri/kanan
 
 ### 5.1 Beranda siswa (terang &amp; gelap)
 
-1. **Hero** biru (lebar ±2/3): overline kuning "CERITA BARU NUNGGUIN LO ✦", "Halo, Alya! 👋", dua baris ajakan, garis zig-zag kuning, tombol kuning "Jelajahi katalog ↗". Kanan: tumpukan sampul buku miring + ikon kilau.
+1. **Hero** biru (lebar ±2/3): overline kuning "CERITA BARU NUNGGUIN KAMU ✦", "Halo, Alya! 👋", dua baris ajakan, garis zig-zag kuning, tombol kuning "Jelajahi katalog ↗". Kanan: tumpukan sampul buku miring + ikon kilau.
 2. **Kartu anggota** lavender (±1/3): avatar bulat, nama, "XI IPA 2 · NIS 11240", barcode, "Aktif · Tahun ajaran 2026/2027".
 3. **Kolom pencarian** besar.
 4. **Tiga kartu statistik**: `02` Dipinjam (mint) · `01` Terlambat (pink) · `12` Dikembalikan (kuning).
-5. **Lagi lo baca**: dua kartu pinjaman horizontal + strip status di bawah (kuning "Telat 3 hari", mint "Masih 7 hari").
+5. **Lagi kamu baca**: dua kartu pinjaman horizontal + strip status di bawah (kuning "Telat 3 hari", mint "Masih 7 hari").
 6. **Buat bacaan berikutnya**: tiga kartu buku (Ready dipinjam, judul, penulis, rak, "Lihat buku ↗").
 7. **Banner kuning** tips rak.
 
 ### 5.2 Katalog buku
 
-Judul "Cari bacaan lo." → kolom pencarian → chip kategori (Semua buku, Fiksi Indonesia, Fantasi, Pengembangan diri, Sejarah) → dua kolom:
+Judul "Cari bacaanmu." → kolom pencarian → chip kategori (Semua buku, Fiksi Indonesia, Fantasi, Pengembangan diri, Sejarah) → dua kolom:
 
 - Kiri (±220): kartu **Filter buku** (Kategori radio, Ketersediaan radio, Lokasi rak dropdown, tautan "Reset") + kartu kuning "Biar nggak nyasar" (F = Fiksi, N = Nonfiksi).
 - Kanan: "Koleksi pilihan", "Menampilkan 6 dari 5.240 buku", dropdown urutan, grid **3 kolom** kartu buku, paginasi.
@@ -323,7 +323,7 @@ Judul "Kenalan sama bukunya." + breadcrumb + tautan "← Kembali ke katalog".
 
 ### 5.4 Pinjamanku
 
-Kartu identitas lavender (nama, kelas, NIS, pil "12 buku sudah kembali ✦") → banner peringatan kuning (jika ada telat) → tab chip (Sedang dipinjam (2) aktif · Riwayat (12) · Terlambat (1)) → "Masih bareng lo": dua kartu pinjaman (cover, stiker, judul, penulis, kode eksemplar + ID transaksi, tanggal pinjam, kartu batas kembali, lokasi pengembalian, tombol outline "Lihat detail buku ↗") → "Riwayat terbaru" tabel 3 baris + tautan "Lihat 12 catatan ↗" → banner mint "Mau balikin?".
+Kartu identitas lavender (nama, kelas, NIS, pil "12 buku sudah kembali ✦") → banner peringatan kuning (jika ada telat) → tab chip (Sedang dipinjam (2) aktif · Riwayat (12) · Terlambat (1)) → "Masih bareng kamu": dua kartu pinjaman (cover, stiker, judul, penulis, kode eksemplar + ID transaksi, tanggal pinjam, kartu batas kembali, lokasi pengembalian, tombol outline "Lihat detail buku ↗") → "Riwayat terbaru" tabel 3 baris + tautan "Lihat 12 catatan ↗" → banner mint "Mau balikin?".
 
 ### 5.5 Meja sirkulasi (petugas)
 
@@ -358,7 +358,7 @@ Hormati pengaturan "kurangi animasi" Windows: matikan transisi dan tampilkan sta
 
 ## 7. Konten dan nada bahasa
 
-**Siswa** (santai, "lo", sedikit emoji, kalimat pendek): "Halo, Alya!", "Yeay, berhasil dipinjam!", "Duh, udah telat 3 hari nih. Yuk balikin sebelum dendanya nambah", "Nggak perlu muter-muter."
+**Siswa** (santai, "kamu", sedikit emoji, kalimat pendek): "Halo, Alya!", "Yeay, berhasil dipinjam!", "Duh, udah telat 3 hari nih. Yuk balikin sebelum dendanya nambah", "Nggak perlu muter-muter."
 
 **Petugas** (netral, ringkas, tanpa emoji): "Catat peminjaman", "Satu transaksi, satu catatan rapi.", "Terlambat 3 hari · konfirmasi ke siswa sebelum menyimpan."
 

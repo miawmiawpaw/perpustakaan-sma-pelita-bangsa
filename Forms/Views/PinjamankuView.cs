@@ -70,10 +70,10 @@ public sealed class PinjamankuView : AppView
         else
         {
             var daftar = _tab == Tab.Terlambat ? telat : aktif;
-            col.Add(SectionHeader(_tab == Tab.Terlambat ? "Perlu dibalikin" : "Masih bareng lo", width));
+            col.Add(SectionHeader(_tab == Tab.Terlambat ? "Perlu dibalikin" : "Masih bareng kamu", width));
             if (daftar.Count == 0)
             {
-                col.Add(new EmptyStateCard(_tab == Tab.Terlambat ? "Aman, nggak ada yang telat ✦" : "Belum ada yang lo pinjam",
+                col.Add(new EmptyStateCard(_tab == Tab.Terlambat ? "Aman, nggak ada yang telat ✦" : "Belum ada yang kamu pinjam",
                     "Cari buku di katalog, ambil di rak, lalu mampir ke meja petugas.", "Jelajahi katalog", () => Ctx.Navigate("KATALOG"), "") { Width = width }, S(14));
             }
             else

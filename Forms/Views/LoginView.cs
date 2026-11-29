@@ -72,7 +72,7 @@ public sealed class LoginView : UserControl
         brand.Add(mark);
         brand.Add(UiKit.Text("pelita\npustaka.", Theme.Fonts.Display(22), p.OnBlue));
         col.Add(brand);
-        col.Add(UiKit.Text("CERITA BARU NUNGGUIN LO ✦", Theme.Fonts.Body(11, bold: true), p.OnBlue), S(34)); // kuning di atas biru hanya 4,0:1
+        col.Add(UiKit.Text("CERITA BARU NUNGGUIN KAMU ✦", Theme.Fonts.Body(11, bold: true), p.OnBlue), S(34)); // kuning di atas biru hanya 4,0:1
         col.Add(UiKit.Text("Halo! Siap cari\nbacaan hari ini?", Theme.Fonts.Display(34), p.OnBlue, hero.Width - S(60)));
         col.Add(UiKit.Text("Masuk pakai akun sekolah. Cari buku sendiri,\nlalu petugas yang catat peminjamannya.", Theme.Fonts.Body(13), p.OnBlue, hero.Width - S(60)));
         col.Location = new Point(S(28), S(28));

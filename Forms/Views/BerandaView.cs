@@ -9,7 +9,7 @@ namespace PerpustakaanPelitaBangsa.Forms.Views;
 public sealed class BerandaView : AppView
 {
     public override string Judul => "Beranda";
-    public override string Subjudul => "Tempat nemu bacaan dan pantau pinjaman lo.";
+    public override string Subjudul => "Tempat nemu bacaan dan pantau pinjamanmu.";
 
     protected override void Bangun(FlowLayoutPanel col, int width)
     {
@@ -28,7 +28,7 @@ public sealed class BerandaView : AppView
         col.Add(top);
 
         // Pencarian
-        var cari = new BrutalTextBox("Cari buku, penulis, atau vibes yang lo mau…", actionText: "Cari buku ↵") { Width = width };
+        var cari = new BrutalTextBox("Cari buku, penulis, atau vibes yang kamu mau…", actionText: "Cari buku ↵") { Width = width };
         cari.Submitted += (_, _) => Ctx.Navigate("KATALOG", cari.Text);
         col.Add(cari);
 
@@ -41,12 +41,12 @@ public sealed class BerandaView : AppView
         stats.Add(new StatTile(StatTile.DuaDigit(kembali), "Dikembalikan", p.Yellow) { Width = tw });
         col.Add(stats);
 
-        // Lagi lo baca
-        col.Add(SectionHeader("Lagi lo baca", width, "Lihat semua ↗", () => Ctx.Navigate("PINJAMANKU")));
+        // Lagi kamu baca
+        col.Add(SectionHeader("Lagi kamu baca", width, "Lihat semua ↗", () => Ctx.Navigate("PINJAMANKU")));
         var aktif = svc.PinjamanSiswa(profil).Where(Peminjaman.SedangDipinjam).Take(2).ToList();
         if (aktif.Count == 0)
         {
-            col.Add(new EmptyStateCard("Belum ada yang lo pinjam", "Cari buku di katalog, ambil di rak, lalu mampir ke meja petugas.",
+            col.Add(new EmptyStateCard("Belum ada yang kamu pinjam", "Cari buku di katalog, ambil di rak, lalu mampir ke meja petugas.",
                 "Jelajahi katalog", () => Ctx.Navigate("KATALOG"), "") { Width = width });
         }
         else
@@ -92,7 +92,7 @@ public sealed class BerandaView : AppView
         var p = Theme.Current;
         var hero = new BrutalPanel { Fill = p.Blue, Size = new Size(width, height), ContentPadding = new Padding(S(26)) };
         var col = UiKit.Stack(gap: S(10));
-        col.Add(UiKit.Text("CERITA BARU NUNGGUIN LO ✦", Theme.Fonts.Body(11, bold: true), p.OnBlue)); // kuning di atas biru hanya 4,0:1
+        col.Add(UiKit.Text("CERITA BARU NUNGGUIN KAMU ✦", Theme.Fonts.Body(11, bold: true), p.OnBlue)); // kuning di atas biru hanya 4,0:1
         col.Add(UiKit.Text($"Halo, {nama}! 👋", Theme.Fonts.Display(38), p.OnBlue), S(8));
         col.Add(UiKit.Text("Mau ke mana hari ini?\nMulai dari satu halaman dulu.", Theme.Fonts.Body(14), p.OnBlue));
         var btn = new BrutalButton { Text = "Jelajahi katalog", Glyph = "↗", Variant = BrutalVariant.Yellow }.FitText();

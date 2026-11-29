@@ -72,7 +72,7 @@ public abstract class AppView : UserControl, IAppView
     /// <summary>Isi layar ditambahkan ke <paramref name="col"/> (tumpukan vertikal, jarak 28 px).</summary>
     protected abstract void Bangun(FlowLayoutPanel col, int width);
 
-    /// <summary>Judul bagian + tautan kanan opsional ("Lagi lo baca" ... "Lihat semua ↗").</summary>
+    /// <summary>Judul bagian + tautan kanan opsional ("Lagi kamu baca" ... "Lihat semua ↗").</summary>
     protected static Control SectionHeader(string judul, int width, string? link = null, Action? onLink = null)
     {
         var row = new Panel { Width = width, Height = S(34), BackColor = Color.Transparent, Margin = new Padding(0) };

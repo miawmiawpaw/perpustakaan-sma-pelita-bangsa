@@ -66,7 +66,7 @@ public sealed class UiGallery : Form
             flow.Controls.Add(new StatusSticker(k) { Margin = new Padding(0, 0, 12, 0) });
 
         Section("Input");
-        flow.Controls.Add(new BrutalTextBox("Cari buku, penulis, atau vibes yang lo mau…", actionText: "Cari buku ↵") { Width = 640 });
+        flow.Controls.Add(new BrutalTextBox("Cari buku, penulis, atau vibes yang kamu mau…", actionText: "Cari buku ↵") { Width = 640 });
 
         Section("Stat tile");
         flow.Controls.Add(new StatTile("02", "Dipinjam", p.Mint) { Width = 300, Margin = new Padding(0, 0, 16, 0) });
