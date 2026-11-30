@@ -9,6 +9,7 @@ namespace PerpustakaanPelitaBangsa.Forms.Views;
 public sealed class LaporanView : AppView
 {
     private string _filter = "Semua";
+    private int _halaman;
 
     public override string Judul => "Laporan";
     public override string Subjudul => "Ringkasan koleksi dan sirkulasi perpustakaan.";
@@ -52,7 +53,7 @@ public sealed class LaporanView : AppView
                 Text = f, Variant = f == _filter ? BrutalVariant.Ink : BrutalVariant.White, Flat = true,
                 ButtonHeight = S(34), Radius = S(17), Font = Theme.Fonts.Body(12, bold: true),
             }.FitText();
-            b.Click += (_, _) => { _filter = f; Rebuild(); };
+            b.Click += (_, _) => { _filter = f; _halaman = 0; Rebuild(); };
             chips.Add(b);
         }
         col.Add(chips, S(12));
@@ -65,9 +66,13 @@ public sealed class LaporanView : AppView
             _ => true,
         }).OrderByDescending(t => t.TanggalPinjam, StringComparer.Ordinal).ThenByDescending(t => t.IdTransaksi, StringComparer.Ordinal).ToList();
 
-        var table = new BrutalTable { Width = width, Footer = $"{daftar.Count} transaksi · data dari {(svc.DatabaseAktif ? "SQL Server" : "file cadangan")}." };
+        int halamanMaks = Paginasi.HalamanMaks(daftar.Count, Paginasi.PerHalamanTabel);
+        _halaman = Math.Clamp(_halaman, 0, halamanMaks);
+        var tampil = daftar.Skip(_halaman * Paginasi.PerHalamanTabel).Take(Paginasi.PerHalamanTabel).ToList();
+        int dari = _halaman * Paginasi.PerHalamanTabel + 1;
+        var table = new BrutalTable { Width = width, Footer = $"{(tampil.Count == 0 ? "0" : $"{dari}–{dari + tampil.Count - 1}")} dari {daftar.Count} transaksi · data dari {(svc.DatabaseAktif ? "SQL Server" : "file cadangan")}." };
         table.SetColumns(("Transaksi", 1.2f), ("Siswa", 2f), ("Buku", 2.2f), ("Dipinjam", 1.2f), ("Kembali", 1.2f), ("Status", 1.6f));
-        table.SetRows(daftar.Select(t =>
+        table.SetRows(tampil.Select(t =>
         {
             string Tgl(DateTime? d, string raw) => d is DateTime x ? UiKit.FormatTanggalPendek(x) : raw;
             DateTime? kembali = DateTime.TryParse(t.TanggalKembali, CultureInfo.InvariantCulture, DateTimeStyles.None, out var k) ? k : null;
@@ -82,5 +87,6 @@ public sealed class LaporanView : AppView
             };
         }));
         col.Add(table, S(14));
+        if (halamanMaks > 0) col.Add(Paginasi.Buat(_halaman, halamanMaks, h => { _halaman = h; Rebuild(); }, width));
     }
 }

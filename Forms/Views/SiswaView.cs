@@ -8,6 +8,7 @@ namespace PerpustakaanPelitaBangsa.Forms.Views;
 public sealed class SiswaView : AppView
 {
     private string _cari = "";
+    private int _halaman;
 
     public override string Judul => "Data siswa";
     public override string Subjudul => "Anggota terdaftar, pinjaman aktif, dan siapa yang perlu diingatkan.";
@@ -25,7 +26,7 @@ public sealed class SiswaView : AppView
         }
 
         var cari = new BrutalTextBox("Cari nama atau NIS…", actionText: "Cari ↵") { Width = width, Text = _cari };
-        cari.Submitted += (_, _) => { _cari = cari.Text.Trim(); Rebuild(); };
+        cari.Submitted += (_, _) => { _cari = cari.Text.Trim(); _halaman = 0; Rebuild(); };
         col.Add(cari);
 
         var daftar = svc.CariSiswa(_cari).ToList();
@@ -39,13 +40,17 @@ public sealed class SiswaView : AppView
 
         if (daftar.Count == 0)
         {
-            col.Add(new EmptyStateCard("Siswanya nggak ketemu", $"Hasil untuk \"{_cari}\" · 0 siswa", "Reset pencarian", () => { _cari = ""; Rebuild(); }, "") { Width = width });
+            col.Add(new EmptyStateCard("Siswanya nggak ketemu", $"Hasil untuk \"{_cari}\" · 0 siswa", "Reset pencarian", () => { _cari = ""; _halaman = 0; Rebuild(); }, "") { Width = width });
             return;
         }
 
-        var table = new BrutalTable { Width = width, Footer = $"Menampilkan {daftar.Count} dari {svc.DaftarSiswa.Count} siswa." };
+        int halamanMaks = Paginasi.HalamanMaks(daftar.Count, Paginasi.PerHalamanTabel);
+        _halaman = Math.Clamp(_halaman, 0, halamanMaks);
+        var tampil = daftar.Skip(_halaman * Paginasi.PerHalamanTabel).Take(Paginasi.PerHalamanTabel).ToList();
+        int dari = _halaman * Paginasi.PerHalamanTabel + 1;
+        var table = new BrutalTable { Width = width, Footer = $"Menampilkan {dari}–{dari + tampil.Count - 1} dari {daftar.Count} siswa (terdaftar {svc.DaftarSiswa.Count})." };
         table.SetColumns(("Nama", 2.4f), ("NIS", 1f), ("Kelas", 1f), ("Pinjaman aktif", 1.2f), ("Status", 1.6f));
-        table.SetRows(daftar.Select(s =>
+        table.SetRows(tampil.Select(s =>
         {
             int aktif = svc.HitungPinjamanAktifSiswa(s);
             int telat = svc.PinjamanSiswa(s).Count(t => Peminjaman.HariTerlambat(t, hari) > 0);
@@ -62,5 +67,6 @@ public sealed class SiswaView : AppView
             };
         }));
         col.Add(table);
+        if (halamanMaks > 0) col.Add(Paginasi.Buat(_halaman, halamanMaks, h => { _halaman = h; Rebuild(); }, width));
     }
 }

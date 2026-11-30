@@ -39,6 +39,34 @@ public class DemoDataTests
     }
 
     [Fact]
+    public void Demo_TigaPuluhBukuSiswa_DanRiwayatTransaksi_TanpaDuplikat()
+    {
+        var p = DemoData.Buat(DateTime.Today);
+        Assert.Equal(30, p.Buku.Count);
+        Assert.Equal(70, p.Transaksi.Count);
+        Assert.Equal(30, p.Akun.Count(a => a.Profil.IsSiswa));
+        Assert.Equal(30, p.Buku.Select(b => b.KodeBuku).Distinct().Count());
+        Assert.Equal(70, p.Transaksi.Select(t => t.IdTransaksi).Distinct().Count());
+        Assert.Equal(30, p.Akun.Where(a => a.Profil.IsSiswa).Select(a => a.Profil.Nis).Distinct().Count());
+        // kuota 3 pinjaman aktif per siswa tidak dilanggar
+        Assert.All(p.Transaksi.Where(Peminjaman.SedangDipinjam).GroupBy(t => t.NisPeminjam), g => Assert.True(g.Count() <= 3));
+    }
+
+    [Theory]
+    [InlineData(2026, 11, 30), InlineData(2026, 12, 1), InlineData(2027, 3, 15)]
+    public void Demo_GrafikEnamBulanTerisiDanNaik(int y, int m, int d)
+    {
+        var hari = new DateTime(y, m, d);
+        var p = DemoData.Buat(hari);
+        var awal = new DateTime(hari.Year, hari.Month, 1);
+        var perBulan = Enumerable.Range(1, 5).Reverse().Select(i => awal.AddMonths(-i))
+            .Select(b => p.Transaksi.Count(t => Peminjaman.TanggalPinjam(t) is DateTime x && x.Year == b.Year && x.Month == b.Month)).ToList();
+        Assert.Equal(perBulan.OrderBy(x => x), perBulan);
+        Assert.All(perBulan, c => Assert.True(c >= 4));
+        Assert.All(p.Transaksi.Where(t => !Peminjaman.SedangDipinjam(t)), t => Assert.True(DateTime.Parse(t.TanggalKembali, System.Globalization.CultureInfo.InvariantCulture) <= hari));
+    }
+
+    [Fact]
     public void Demo_SetiapTransaksiPunyaNisSiswaTerdaftar()
     {
         var p = DemoData.Buat(DateTime.Today);

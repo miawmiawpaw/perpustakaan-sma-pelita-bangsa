@@ -101,7 +101,7 @@ public sealed class KatalogView : AppView
                 }
                 grid.Add(row);
             }
-            if (halamanMaks > 0) grid.Add(Paginasi(halamanMaks, gridW));
+            if (halamanMaks > 0) grid.Add(PerpustakaanPelitaBangsa.Controls.Paginasi.Buat(_f.Halaman, halamanMaks, h => { _f.Halaman = h; Rebuild(); }, gridW));
         }
         grid.Add(UiKit.Text("Status buku diperbarui setiap transaksi petugas.", Theme.Fonts.Body(11), p.Muted), S(8));
         body.Add(grid);
@@ -240,29 +240,4 @@ public sealed class KatalogView : AppView
         return l;
     }
 
-    private Control Paginasi(int halamanMaks, int width)
-    {
-        var row = UiKit.Stack(FlowDirection.LeftToRight, S(10));
-        Control Tombol(string text, bool aktif, Action klik, bool enabled = true)
-        {
-            var b = new BrutalButton
-            {
-                Text = text, Variant = aktif ? BrutalVariant.Ink : BrutalVariant.White,
-                ButtonHeight = S(36), Radius = S(18), Flat = true, Enabled = enabled,
-                Font = Theme.Fonts.Body(12, bold: true),
-            };
-            b.Size = new Size(S(40), S(40));
-            b.Click += (_, _) => klik();
-            return b;
-        }
-        row.Add(Tombol("←", false, () => { _f.Halaman--; Rebuild(); }, _f.Halaman > 0));
-        for (int i = 0; i <= halamanMaks; i++)
-        {
-            int h = i;
-            row.Add(Tombol((i + 1).ToString(), i == _f.Halaman, () => { _f.Halaman = h; Rebuild(); }));
-        }
-        row.Add(Tombol("→", false, () => { _f.Halaman++; Rebuild(); }, _f.Halaman < halamanMaks));
-        row.Margin = new Padding(Math.Max(0, (width - row.GetPreferredSize(Size.Empty).Width) / 2), S(8), 0, 0);
-        return row;
-    }
 }

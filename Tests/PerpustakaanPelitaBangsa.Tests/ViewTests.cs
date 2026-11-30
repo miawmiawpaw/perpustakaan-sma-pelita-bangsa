@@ -183,6 +183,25 @@ public class ViewTests
         });
     }
 
+    private static int Jumlah(string key) => key == "SISWA" ? 30 : DemoData.Buat(Hari).Transaksi.Count;
+
+    [Theory]
+    [InlineData("SISWA", "siswa")]
+    [InlineData("LAPORAN", "transaksi")]
+    public void TabelPanjang_Per10Data_BisaKeHalamanBerikutnya(string key, string satuan)
+    {
+        Sta(() =>
+        {
+            Theme.Scale = 1f;
+            var (ctx, _) = Sesi("admin");
+            using var v = Buat(key, ctx, null, 1200);
+            Assert.Contains(Semua(v).OfType<Label>(), l => l.Text.StartsWith($"1–10 dari {Jumlah(key)} {satuan}") || l.Text.StartsWith($"Menampilkan 1–10 dari {Jumlah(key)} {satuan}"));
+            Semua(v).OfType<BrutalButton>().Single(b => b.AccessibleName == "Halaman berikutnya").PerformClick();
+            Assert.Contains(Semua(v).OfType<Label>(), l => l.Text.Contains($"11–20 dari {Jumlah(key)} {satuan}"));
+            Assert.Equal(Paginasi.HalamanMaks(Jumlah(key), 10) + 1, Semua(v).OfType<BrutalButton>().Count(b => b.AccessibleName is { } n && n.StartsWith("Halaman ") && char.IsDigit(n[^1])));
+        });
+    }
+
     [Fact]
     public void Sirkulasi_CatatPeminjaman_LewatUI()
     {

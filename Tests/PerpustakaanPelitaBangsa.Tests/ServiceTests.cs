@@ -81,7 +81,7 @@ public class ServiceTests
 
     [Fact]
     public void StatistikHariIni_Demo() =>
-        Assert.Equal((2, 1, 1), Buat().Svc.StatistikHariIni(Hari));
+        Assert.Equal((2, 1, 6), Buat().Svc.StatistikHariIni(Hari));
 
     [Fact]
     public void CariSiswa_ByNisDanNama()
@@ -89,7 +89,7 @@ public class ServiceTests
         var (svc, _) = Buat();
         Assert.Equal("Alya Putri", svc.CariSiswa("1124").Single().NamaLengkap);
         Assert.Equal("Bima Pratama", svc.CariSiswa("bima").Single().NamaLengkap);
-        Assert.Equal(4, svc.CariSiswa("").Count());
+        Assert.Equal(30, svc.CariSiswa("").Count());
     }
 
     [Fact]
