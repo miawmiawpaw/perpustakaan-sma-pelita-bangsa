@@ -79,12 +79,20 @@ public class PerpustakaanService
 
     public void MuatData()
     {
+#if MANDIRI
+        // Build mandiri: tanpa SQL Server. Siswa dan akun dari data demo, buku dan transaksi dari berkas di folder aplikasi.
+        DatabaseAktif = false;
+        StatusKoneksiDatabase = "Mode mandiri: tanpa SQL Server";
+        DaftarSiswa = DemoData.Buat(HariIni()).Akun.Select(a => a.Profil).Where(p => p.IsSiswa).ToList();
+        AkunDemoAktif = true;
+#else
         // Ensure login accounts exist before connection-status capture.
         try { DatabaseHelper.EnsureUsersTable(); }
         catch { /* Login will fail closed if DB is unavailable. */ }
         var (suksesDb, pesanDb) = DatabaseHelper.TestKoneksi();
         DatabaseAktif = suksesDb;
         StatusKoneksiDatabase = pesanDb;
+#endif
 
         if (DatabaseAktif)
         {

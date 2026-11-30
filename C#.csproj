@@ -11,15 +11,22 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <!-- dotnet publish -p:Mandiri=true: .exe terpisah tanpa SQL Server (akun demo di memori, data di berkas). -->
+  <PropertyGroup Condition="'$(Mandiri)' == 'true'">
+    <DefineConstants>$(DefineConstants);MANDIRI</DefineConstants>
+    <AssemblyName>PerpustakaanPelitaBangsa-Mandiri</AssemblyName>
+  </PropertyGroup>
+
   <ItemGroup>
     <Compile Remove="Tests/**" />
     <InternalsVisibleTo Include="PerpustakaanPelitaBangsa.Tests" />
     <None Remove="Tests/**" />
     <EmbeddedResource Remove="Tests/**" />
-    <None Update="buku.txt">
+    <!-- Build mandiri membuat data segar dari DemoData saat pertama jalan, jadi berkas contoh tidak disalin. -->
+    <None Update="buku.txt" Condition="'$(Mandiri)' != 'true'">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-    <None Update="transaksi.txt">
+    <None Update="transaksi.txt" Condition="'$(Mandiri)' != 'true'">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <None Include="book-covers\**\*" CopyToOutputDirectory="PreserveNewest" />

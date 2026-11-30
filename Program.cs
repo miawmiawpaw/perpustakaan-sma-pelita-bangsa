@@ -101,10 +101,14 @@ static class Program
         }
         else
         {
+#if MANDIRI
+            Console.WriteLine("  ✓ Build mandiri: login memakai akun demo di memori (tanpa SQL Server)");
+#else
             var unavailable = DatabaseHelper.Autentikasi("admin", "admin", "admin");
             if (unavailable.Sukses || !unavailable.Pesan.StartsWith("Database login tidak tersedia:"))
                 throw new Exception("Login must fail closed when database is unavailable!");
             Console.WriteLine("  ✓ Login fail-closed without database OK");
+#endif
         }
         var borrowedBook = svc.DaftarBuku.FirstOrDefault(b => !b.Tersedia);
         if (borrowedBook != null)

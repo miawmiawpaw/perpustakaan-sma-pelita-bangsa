@@ -102,6 +102,9 @@ public static class DatabaseHelper
 
     public static (bool Sukses, ProfilPengguna? Profil, string Pesan) Autentikasi(string username, string password, string role)
     {
+#if MANDIRI
+        return AutentikasiMandiri(username, password, role);
+#else
         try
         {
             using var conn = new SqlConnection(ConnectionString);
@@ -128,7 +131,21 @@ public static class DatabaseHelper
             CatatanError.Catat(ex); // detail (nama server, jaringan) hanya di log
             return (false, null, "Database login tidak tersedia: SQL Server belum menyala atau tidak bisa dihubungi.");
         }
+#endif
     }
+
+#if MANDIRI
+    /// <summary>Build mandiri (tanpa SQL Server): akun demo dicek di memori. Build biasa tetap fail-closed lewat database.</summary>
+    private static (bool Sukses, ProfilPengguna? Profil, string Pesan) AutentikasiMandiri(string username, string password, string role)
+    {
+        var akun = DemoData.Buat(DateTime.Today).Akun
+            .Where(a => a.Profil.Username == username || a.Profil.Nis == username)
+            .OrderBy(a => a.Profil.Username == username ? 0 : 1).FirstOrDefault();
+        bool valid = akun.Profil != null && akun.Password == password
+            && string.Equals(akun.Profil.Role, role, StringComparison.OrdinalIgnoreCase);
+        return valid ? (true, akun.Profil, "Login berhasil.") : (false, null, PesanLoginSalah);
+    }
+#endif
 
     public const string PesanLoginSalah = "Username, password, atau role salah.";
 
