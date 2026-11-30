@@ -53,6 +53,21 @@ public sealed class LoginView : UserControl
 
     private int HeroWidth => (int)(_card.Width * 0.44);
 
+    private static Bitmap? _stiker;
+    /// <summary>Stiker hero (assets/login-stiker.png, latar transparan); null kalau berkasnya tidak ada.</summary>
+    private static Bitmap? Stiker
+    {
+        get
+        {
+            if (_stiker != null) return _stiker;
+            var path = Path.Combine(AppContext.BaseDirectory, "assets", "login-stiker.png");
+            if (!File.Exists(path)) return null;
+            using var ms = new MemoryStream(File.ReadAllBytes(path)); // salinan, supaya berkas tidak terkunci
+            using var asli = new Bitmap(ms);
+            return _stiker = new Bitmap(asli);
+        }
+    }
+
     private void BangunHero()
     {
         var p = Theme.Current;
@@ -77,14 +92,19 @@ public sealed class LoginView : UserControl
         col.Location = new Point(S(28), S(28));
         hero.Controls.Add(col);
 
-        var demo = DemoData.Buat(DateTime.Today).Buku;
-        var c1 = new CoverBox(demo[1], new Size(S(96), S(136)));
-        var c2 = new CoverBox(demo[3], new Size(S(96), S(136)));
-        c2.Location = new Point(hero.Width - S(28) - S(96) - S(8), hero.Height - S(28) - S(136) - S(8));
-        c1.Location = new Point(c2.Left - S(76), c2.Top + S(18));
-        hero.Controls.Add(c1);
-        hero.Controls.Add(c2);
-        c1.BringToFront();
+        var stiker = Stiker;
+        if (stiker != null)
+        {
+            // di kanan-bawah hero, selebar ruang yang tersisa di bawah teks (rasio gambar dijaga)
+            int ruangT = hero.Height - col.Bottom - S(16) - S(28), ruangL = hero.Width - 2 * S(20);
+            int sw = Math.Min(ruangL, (int)(ruangT * stiker.Width / (double)stiker.Height)), sh = sw * stiker.Height / stiker.Width;
+            if (sw >= S(120))
+            {
+                var gambar = new Panel { Size = new Size(sw, sh), BackColor = p.Blue, Location = new Point(hero.Width - S(20) - sw, hero.Height - S(28) - sh), AccessibleName = "Ilustrasi stiker pencarian buku", TabStop = false };
+                gambar.Paint += (_, e) => { e.Graphics.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic; e.Graphics.DrawImage(stiker, 0, 0, gambar.Width, gambar.Height); };
+                hero.Controls.Add(gambar);
+            }
+        }
         _card.Controls.Add(hero);
     }
 
@@ -122,11 +142,17 @@ public sealed class LoginView : UserControl
         btn.Click += (_, _) => Masuk();
         _form.Add(btn, S(22));
 
+#if MANDIRI
+        string status = "Mode mandiri: tanpa SQL Server, data disimpan di berkas lokal.";
+#else
         string status = _service.DatabaseAktif ? "Database SQL Server terhubung." : "Database belum terhubung, login belum bisa dipakai.";
+#endif
         _form.Add(UiKit.Text(status, Theme.Fonts.Body(11), p.Muted, w), S(14));
+#if MANDIRI
         if (_service.AkunDemoAktif)
             _form.Add(new InfoBanner("Akun demo (admin/admin, siswa/siswa) masih aktif. Cocok untuk demo, jangan dipakai untuk data sungguhan.",
                 p.Yellow, "!", flat: true).WithWidth(w), S(8));
+#endif
         _card.Controls.Add(_form);
         PilihPeran(_role);
         UiKit.Solidkan(this);
