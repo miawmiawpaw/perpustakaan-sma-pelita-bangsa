@@ -135,11 +135,13 @@ Jika path sumber mengandung spasi/apostrof dan publish gagal dengan `MSB3094`, j
 
 ## Batasan yang diketahui
 
-- Jika SQL Server mati **di tengah** sesi, aksi pinjam, kembali, tambah, ubah, dan hapus ditolak dengan pesan error, dan data kembali seperti sebelum aksi. Setiap aksi disimpan dalam satu transaksi SQL, lalu disalin ke `buku.txt`/`transaksi.txt` sebagai cadangan.
+- Jika SQL Server mati **di tengah** sesi, aksi pinjam, kembali, tambah, ubah, dan hapus ditolak dengan pesan error, dan data kembali seperti sebelum aksi. Pinjam, kembali, tambah, dan ubah buku disimpan dalam satu transaksi SQL (hapus buku memakai satu perintah SQL), lalu disalin ke `buku.txt`/`transaksi.txt` sebagai cadangan.
 - Buku yang punya riwayat peminjaman tidak bisa dihapus, supaya riwayat dan laporan tetap utuh.
 - Akun demo hanya dibuat otomatis jika tabel `pengguna` masih kosong. Untuk mengembalikan semua akun dan data demo, jalankan `--reset-demo`. Perintah ini **menghapus semua** buku, transaksi, dan pengguna di database tujuan.
-- Selama akun demo `admin` masih memakai password bawaan, layar login menampilkan peringatan. Aplikasi belum punya fitur kelola akun atau ganti password, jadi untuk pemakaian sungguhan akun perlu dibuat dan dihapus langsung di tabel `pengguna`.
+- Akun demo `admin` dan `siswa` memakai password bawaan. Peringatan di layar login hanya tampil pada build mandiri (`-p:Mandiri=true`), jadi ganti atau hapus akun itu sebelum pemakaian sungguhan. Build mandiri berjalan tanpa SQL Server dan memakai password demo bawaan, hanya untuk demo. Aplikasi belum punya fitur kelola akun atau ganti password, jadi untuk pemakaian sungguhan akun perlu dibuat dan dihapus langsung di tabel `pengguna`.
 - Pesan login sama untuk username tak dikenal maupun password atau peran yang salah. Detail error database tidak ditampilkan ke pengguna, tapi dicatat di `error.log`.
+
+Batasan: aplikasi dirancang untuk satu meja petugas. Jika dua komputer memakai database yang sama, ID transaksi dan stok dihitung dari memori masing-masing dan bisa bentrok. Kondisi "Rusak berat" saat pengembalian hanya dicatat, tidak mengubah status atau denda.
 
 ## Tips pemakaian
 

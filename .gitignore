@@ -17,3 +17,7 @@ JAVA/
 *.tmp
 .DS_Store
 Thumbs.db
+
+# Local outputs, not part of the app
+graphify-out/
+video-testing/

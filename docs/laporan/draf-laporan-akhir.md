@@ -6,7 +6,7 @@ Draf ini mengikuti urutan template "Pertemuan 15 dan 16 - Tugas Akhir PBO". Teks
 
 ## SAMPUL
 
-- **Nama dan NIM:** Rena Ade Widya (2507431021); Fadlan Ahmad Kamil (2507431064); Ribby Julina Bangun **[NIM lengkap]**
+- **Nama dan NIM:** Rena Ade Widya (2507431021); Fadlan Ahmad Kamil (2507431064); Ribby Julina Bangun (2507431055)
 - **Program Studi:** Teknik Multimedia Digital **[cek: draf UAS sebelumnya menulis ini, sedangkan template menulis "Teknik Informatika"]**
 - **Judul Tugas Akhir:** Aplikasi Manajemen Perpustakaan SMA Pelita Bangsa "Pelita Pustaka" Berbasis C# dan SQL Server
 - **Dosen Pengampu:** Aryajaya Alamsyah, S.Kom., M.Kom., MTA.
@@ -56,7 +56,7 @@ Setelah masuk, siswa mencari buku di katalog dengan kata kunci, kategori, status
 
 Di meja sirkulasi, petugas mencari siswa (nama atau NIS, boleh dipindai dengan pembaca barcode) dan buku (judul atau kode), lalu menekan "Catat peminjaman". Sistem memeriksa kuota (maksimal 3 pinjaman aktif per siswa) dan ketersediaan buku, kemudian menetapkan tenggat 7 hari. Saat buku kembali, petugas memilih pinjaman, memilih kondisi buku (baik, rusak ringan, rusak berat), dan sistem menghitung denda Rp 1.000 untuk tiap hari keterlambatan. Ketersediaan buku dihitung ulang dari pinjaman aktif setiap data dimuat, sehingga tidak bisa berselisih dengan transaksi.
 
-Setiap aksi (pinjam, kembali, tambah, ubah, hapus buku) disimpan dalam satu transaksi SQL. Jika penyimpanan gagal, aksi dibatalkan dan data kembali seperti semula. Salinan cadangan ditulis ke `buku.txt` dan `transaksi.txt`. Petugas membaca hasilnya di halaman Laporan: total koleksi, jumlah pinjaman aktif, jumlah terlambat, total denda, grafik sirkulasi 6 bulan, dan daftar semua transaksi.
+Aksi pinjam, kembali, tambah, dan ubah buku disimpan dalam satu transaksi SQL, sedangkan hapus buku memakai satu perintah SQL yang atomik. Jika penyimpanan gagal, aksi dibatalkan dan data kembali seperti semula. Salinan cadangan ditulis ke `buku.txt` dan `transaksi.txt`. Petugas membaca hasilnya di halaman Laporan: total koleksi, jumlah pinjaman aktif, jumlah terlambat, total denda, grafik sirkulasi 6 bulan, dan daftar semua transaksi.
 
 **[Sisipkan diagram alur (flowchart) sederhana: Login → pilih peran → menu → proses → simpan ke database. Bisa dibuat di Figma.]**
 
@@ -79,7 +79,7 @@ Kode dibagi menjadi modul berikut.
 | `Forms/` | `MainForm`, `AppShell`, `Views/` | Shell aplikasi dan satu layar per fitur |
 | `Tests/` | Proyek xUnit | Pengujian otomatis |
 
-Pemisahan ini membuat aturan bisnis dapat diuji tanpa membuka layar, dan tampilan tidak mengakses database secara langsung.
+Pemisahan ini membuat aturan bisnis dapat diuji tanpa membuka layar, dan tampilan memanggil service untuk data dan transaksi (hanya proses login yang langsung memanggil helper autentikasi).
 
 ### Desain User Interface
 
